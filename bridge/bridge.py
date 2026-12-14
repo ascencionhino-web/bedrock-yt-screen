@@ -374,7 +374,6 @@ def main():
     print(f"     (desde otro dispositivo usa la IP de esta PC en vez de 127.0.0.1)")
     print(f"  BDS: http://{a.host}:{a.puerto}")
     print("Pega un link de YouTube y Enter.  'pausa' / 'seguir' / '+' / '-' / 'stop', 'salir' para cerrar.")
-    print("Audio: 'ruido 50' cambia el 'shhh' de los agudos (0 a 100); 'cola 66' qué tan suave cae el volumen (40 a 80).")
     print("Pruebas (con el juego conectado y SIN video): p8, veld, vel95  (y p1..p7, vel)")
     try:
         while True:

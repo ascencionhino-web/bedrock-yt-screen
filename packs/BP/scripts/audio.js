@@ -1,10 +1,10 @@
-// Audio en vivo por síntesis: 28 bandas de 90 a 6000 Hz (22 tonos + 6 ruidos), cada una con un tono puro (yt.sN) y un ruido (yt.nN) en loop.
+// Audio en vivo por síntesis: 24 bandas, cada una con un tono puro (yt.sN) y un ruido (yt.nN) en loop.
 // El puente manda 20 veces por segundo: volumen del tono, tono exacto y volumen del ruido por banda.
 // Necesita Minecraft 26.60+ (SoundInstance.setVolume / setPitch, loopCount, isBroadcast).
 import { world, system } from "@minecraft/server";
 import { prop, say } from "./core.js";
 
-const NB = 28, DB = 48, P_LO = 0.8, P_HI = 1.25;
+const NB = 24, DB = 48, P_LO = 0.8, P_HI = 1.25;
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const LUT = new Int16Array(128);
 for (let i = 0; i < 64; i++) LUT[B64.charCodeAt(i)] = i;
@@ -14,8 +14,6 @@ for (let q = 0; q < 64; q++) {
   PIT[q] = P_LO * Math.pow(P_HI / P_LO, q / 63);
 }
 
-// 22 tonos (graves y voz) + 6 ruidos (agudos): Minecraft suena ~32 sonidos a la vez
-const KIND = Array.from({ length: NB }, (_, i) => (i < 22 ? "s" : "n"));
 let inst = [];            // [tono0, ruido0, tono1, ruido1, ...]
 let last = new Int16Array(NB * 3).fill(-1);
 let disabled = false, lastMsg = 0, warned = false;
@@ -33,7 +31,7 @@ function start() {
   const pos = { x: loc.x, y: loc.y, z: loc.z };
   try {
     for (let i = 0; i < NB; i++) {
-      for (const k of [KIND[i]]) {
+      for (const k of ["s", "n"]) {
         const s = dim.playSound(`yt.${k}${i}`, pos, { volume: 0.0001, pitch: 1, loopCount: -1, isBroadcast: true });
         if (!s || typeof s.setVolume !== "function") throw new Error("sin SoundInstance");
         inst.push(s);
@@ -52,17 +50,14 @@ export function handleAudio(m) {
   if (disabled) return;
   if (!inst.length && !start()) return;
   lastMsg = Date.now();
-  if (m.length < NB * 3) return;
   for (let b = 0; b < NB; b++) {
     const o = b * 3;
     const qs = LUT[m.charCodeAt(o)], qp = LUT[m.charCodeAt(o + 1)], qn = LUT[m.charCodeAt(o + 2)];
-    const ins = inst[b];
-    if (!ins) continue;
+    const sIns = inst[2 * b], nIns = inst[2 * b + 1];
     try {
-      if (KIND[b] === "s") {
-        if (qs !== last[o]) { ins.setVolume(VOL[qs]); last[o] = qs; }
-        if (qp !== last[o + 1] && qs > 0) { ins.setPitch(PIT[qp]); last[o + 1] = qp; }
-      } else if (qn !== last[o + 2]) { ins.setVolume(VOL[qn]); last[o + 2] = qn; }
+      if (qs !== last[o]) { sIns.setVolume(VOL[qs]); last[o] = qs; }
+      if (qp !== last[o + 1] && qs > 0) { sIns.setPitch(PIT[qp]); last[o + 1] = qp; }
+      if (qn !== last[o + 2]) { nIns.setVolume(VOL[qn]); last[o + 2] = qn; }
     } catch { }
   }
 }

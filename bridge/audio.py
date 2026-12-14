@@ -1,28 +1,19 @@
 """Audio en vivo dentro de Minecraft por síntesis.
 
-Cada 50 ms se analiza el audio y, para cada una de 28 bandas (90 a 6000 Hz), se manda:
+Cada 50 ms se analiza el audio y, para cada una de 24 bandas, se manda:
   - volumen del tono puro (la parte "musical" de la banda) y su tono exacto
   - volumen del ruido de banda (la parte "soplada": consonantes, platillos, etc.)
-Minecraft solo suena ~32 sonidos a la vez, así que se usan 28: 22 tonos (90-2400 Hz, la voz)
-y 6 ruidos (2800-6000 Hz: s, ch, platillos). El addon tiene esos 28 sonidos en loop y solo les cambia volumen/tono (SoundInstance, 26.60+).
-Formato: 3 caracteres base64 por banda (volumen tono, tono, volumen ruido) = 84 caracteres.
+El addon tiene esos 48 sonidos en loop y solo les cambia volumen/tono (SoundInstance, 26.60+).
+Formato: 3 caracteres base64 por banda (volumen tono, tono, volumen ruido) = 72 caracteres.
 """
 import numpy as np
 
 SR = 16000
 HOP = SR // 20           # 50 ms
 NFFT = 2048
-NB = 28
-F_LO, F_HI = 90.0, 6000.0
-KIND = ["s"] * 22 + ["n"] * 6     # igual que en el addon (audio.js) y tools/make_sounds.py
-# ecualización medida contra el original (los agudos salían ~4 dB más bajos)
-EQ = np.array([0.92] * 19 + [1.13, 1.23, 1.37] + [1.6] * 6)
+NB = 24
+F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
-NOISE_GAIN = 0.5         # -6 dB al ruido (el 'shhh'); se cambia en vivo con 'ruido N' en la consola
-PITCH_HOLD = 0.06        # ~6%: cambios de tono menores no se mandan
-VOICE_GAIN = 1.4         # realce de la voz (300-3400 Hz); 1 = sin realce
-TONAL_POW = 0.5          # quitar zumbido: 0 = nada, 1 = mucho (más alto baja los tonos sin nota clara)
-RELEASE = 0.66           # caída del volumen por cuadro (50 ms); 'cola N' en la consola lo cambia
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
@@ -44,12 +35,9 @@ class Analyzer:
                 idx = np.array([int(np.argmin(np.abs(freqs - fc)))])
             self.bins.append(idx)
         self.ref = 1e-3
-        self.prev_s = np.zeros(NB)
-        self.prev_n = np.zeros(NB)
-        self.prev_p = np.ones(NB)
 
     def frame(self, pcm):
-        """pcm: HOP muestras float32 [-1,1]. Devuelve la cadena de 84 caracteres."""
+        """pcm: HOP muestras float32 [-1,1]. Devuelve la cadena de 72 caracteres."""
         self.buf = np.concatenate([self.buf[len(pcm):], pcm])
         spec = np.abs(np.fft.rfft(self.buf * self.win)) ** 2
         sine, noise, pitch = np.zeros(NB), np.zeros(NB), np.ones(NB)
@@ -61,7 +49,7 @@ class Analyzer:
             if len(idx) <= 3:
                 tonal = 1.0                          # banda muy angosta: todo es "tono"
             else:
-                tonal = float(np.clip(peak / e, 0, 1)) ** TONAL_POW
+                tonal = float(np.clip(peak / e, 0, 1)) ** 0.5
             # frecuencia del pico (interpolación parabólica)
             kk = idx[k]
             if 0 < kk < len(spec) - 1:
@@ -72,18 +60,8 @@ class Analyzer:
             f = (kk + float(np.clip(d, -0.5, 0.5))) * SR / NFFT
             pitch[b] = np.clip(f / CENTERS[b], P_LO, P_HI)
             amp = np.sqrt(e)
-            if KIND[b] == "s":
-                sine[b] = amp * tonal * EQ[b] * (VOICE_GAIN if 300 <= CENTERS[b] <= 3400 else 1.0)           # si la banda no tiene un tono claro, se baja (quita el zumbido)
-            else:
-                noise[b] = amp * NOISE_GAIN * EQ[b]      # agudos: ruido (s, ch); 'ruido N' lo ajusta
-        # tono estable: no se mueve por cambios chicos (el temblor sonaba a robot)
-        keep = np.abs(np.log(pitch / self.prev_p)) < PITCH_HOLD
-        pitch = np.where(keep, self.prev_p, pitch)
-        self.prev_p = pitch
-        # el volumen baja suave en vez de cortarse de golpe
-        sine = np.maximum(sine, self.prev_s * RELEASE)
-        noise = np.maximum(noise, self.prev_n * RELEASE)
-        self.prev_s, self.prev_n = sine, noise
+            sine[b] = amp * tonal
+            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2))
         top = max(sine.max(), noise.max())
         self.ref = max(top, self.ref * 0.995, 1e-4)        # control automático de volumen (sube rápido, baja lento)
 
