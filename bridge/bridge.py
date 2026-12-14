@@ -374,7 +374,7 @@ def main():
     print(f"     (desde otro dispositivo usa la IP de esta PC en vez de 127.0.0.1)")
     print(f"  BDS: http://{a.host}:{a.puerto}")
     print("Pega un link de YouTube y Enter.  'pausa' / 'seguir' / '+' / '-' / 'stop', 'salir' para cerrar.")
-    print("Audio: 'ruido 50' cambia el 'shhh' en vivo (0 = sin ruido, 100 = completo).")
+    print("Audio: 'ruido 50' cambia el 'shhh' de los agudos (0 a 100); 'cola 66' qué tan suave cae el volumen (40 a 80).")
     print("Pruebas (con el juego conectado y SIN video): p8, veld, vel95  (y p1..p7, vel)")
     try:
         while True:
@@ -393,6 +393,13 @@ def main():
                 print("[=] -10 s" if player.seek(-10) else "[!] no hay video")
             elif line in ("seguir", "c"):
                 print("[=] continúa" if player.resume() else "[!] no está en pausa")
+            elif line.startswith("cola"):
+                try:
+                    v = float(line.split()[1])
+                    audiomod.RELEASE = max(0.0, min(95.0, v)) / 100
+                    print(f"[=] cola al {v:.0f}  (más alto = más suave y ligado; más bajo = más claro y separado)")
+                except Exception:
+                    print(f"[=] cola en {audiomod.RELEASE * 100:.0f}.  Uso: cola 66   (de 40 a 80, se nota al momento)")
             elif line.startswith("ruido"):
                 try:
                     v = float(line.split()[1])

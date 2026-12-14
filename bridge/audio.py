@@ -15,8 +15,12 @@ NFFT = 2048
 NB = 28
 F_LO, F_HI = 90.0, 6000.0
 KIND = ["s"] * 22 + ["n"] * 6     # igual que en el addon (audio.js) y tools/make_sounds.py
+# ecualización medida contra el original (los agudos salían ~4 dB más bajos)
+EQ = np.array([0.92] * 19 + [1.13, 1.23, 1.37] + [1.6] * 6)
 DB_RANGE = 48.0
 NOISE_GAIN = 0.5         # -6 dB al ruido (el 'shhh'); se cambia en vivo con 'ruido N' en la consola
+PITCH_HOLD = 0.06        # ~6%: cambios de tono menores no se mandan
+RELEASE = 0.66           # caída del volumen por cuadro (50 ms); 'cola N' en la consola lo cambia
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
@@ -38,6 +42,9 @@ class Analyzer:
                 idx = np.array([int(np.argmin(np.abs(freqs - fc)))])
             self.bins.append(idx)
         self.ref = 1e-3
+        self.prev_s = np.zeros(NB)
+        self.prev_n = np.zeros(NB)
+        self.prev_p = np.ones(NB)
 
     def frame(self, pcm):
         """pcm: HOP muestras float32 [-1,1]. Devuelve la cadena de 84 caracteres."""
@@ -64,9 +71,17 @@ class Analyzer:
             pitch[b] = np.clip(f / CENTERS[b], P_LO, P_HI)
             amp = np.sqrt(e)
             if KIND[b] == "s":
-                sine[b] = amp                            # toda la banda como un tono que sigue al pico
+                sine[b] = amp * tonal * EQ[b]            # si la banda no tiene un tono claro, se baja (quita el zumbido)
             else:
-                noise[b] = amp * NOISE_GAIN              # agudos: ruido (s, ch); 'ruido N' lo ajusta
+                noise[b] = amp * NOISE_GAIN * EQ[b]      # agudos: ruido (s, ch); 'ruido N' lo ajusta
+        # tono estable: no se mueve por cambios chicos (el temblor sonaba a robot)
+        keep = np.abs(np.log(pitch / self.prev_p)) < PITCH_HOLD
+        pitch = np.where(keep, self.prev_p, pitch)
+        self.prev_p = pitch
+        # el volumen baja suave en vez de cortarse de golpe
+        sine = np.maximum(sine, self.prev_s * RELEASE)
+        noise = np.maximum(noise, self.prev_n * RELEASE)
+        self.prev_s, self.prev_n = sine, noise
         top = max(sine.max(), noise.max())
         self.ref = max(top, self.ref * 0.995, 1e-4)        # control automático de volumen (sube rápido, baja lento)
 

@@ -33,7 +33,9 @@ def main():
     t1 = np.arange(SR) / SR                     # 1 s
     for i, fc in enumerate(c):
         f = round(fc)                            # entero -> ciclos exactos en 1 s -> loop sin clic
-        s = np.sin(2 * np.pi * f * t1) * (0.25 * np.sqrt(2))     # RMS 0.25 (más fuerte saturaba y sonaba robótico)
+        # tono con un poco de armónicos (suena menos a robot que un tono puro); RMS 0.25
+        s = np.sin(2 * np.pi * f * t1) + 0.15 * np.sin(2 * np.pi * 2 * f * t1 + 1) + 0.05 * np.sin(2 * np.pi * 3 * f * t1 + 2)
+        s *= 0.25 / np.sqrt(np.mean(s ** 2))
         if KIND[i] == "s":
             write_ogg(os.path.join(out, f"s{i}.ogg"), s)
         n = 2 * SR                               # ruido de 2 s filtrado por FFT (periódico -> loop sin clic)
