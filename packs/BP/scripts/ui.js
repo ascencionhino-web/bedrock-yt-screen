@@ -10,7 +10,8 @@ export function installUI(handle) {
   async function menu(player) {
     const f = new ActionFormData()
       .title("Pantalla YouTube")
-      .body("1) Abre yt-puente.exe en tu PC\n2) /connect IP_DE_TU_PC:3000 (una vez)\n3) Pega el link aquí")
+      .body("1) Abre yt-puente.exe en tu PC\n2) Conectar al puente (una vez)\n3) Reproducir link")
+      .button("Conectar al puente")
       .button("▶ Reproducir link")
       .button("■ Parar")
       .button("Crear pantalla aquí")
@@ -20,7 +21,26 @@ export function installUI(handle) {
       .button("Info (fps)");
     const r = await f.show(player);
     if (r.canceled) return;
-    switch (r.selection) {
+    switch (r.selection - 1) {
+      case -1: {
+        const last = String(player.getDynamicProperty("yt:ip") ?? "192.168.0.78:3000");
+        const c = await new ModalFormData()
+          .title("Conectar al puente")
+          .textField("IP de tu PC y puerto", "192.168.0.78:3000", { defaultValue: last })
+          .show(player);
+        if (c.canceled) return;
+        let ip = String(c.formValues?.[0] ?? "").trim();
+        if (!ip) return;
+        if (!ip.includes(":")) ip += ":3000";
+        player.setDynamicProperty("yt:ip", ip);
+        try {
+          player.runCommand(`connect ${ip}`);
+          player.sendMessage(`§b[YT]§r Conectando a ${ip}... toca "Confío" si aparece.`);
+        } catch {
+          player.sendMessage(`§b[YT]§r El juego no deja que el addon conecte solo. Escribe en el chat:  §e/connect ${ip}`);
+        }
+        break;
+      }
       case 0: {
         const m = await new ModalFormData()
           .title("Reproducir")
