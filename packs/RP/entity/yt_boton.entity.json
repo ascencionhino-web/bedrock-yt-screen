@@ -3,12 +3,26 @@
   "minecraft:client_entity": {
     "description": {
       "identifier": "yt:boton",
-      "materials": { "default": "yt_boton" },
-      "textures": { "default": "textures/entity/yt_botones" },
-      "geometry": { "default": "geometry.yt_boton" },
-      "animations": { "rot": "animation.yt_tile.rot" },
-      "scripts": { "animate": ["rot"] },
-      "render_controllers": ["controller.render.yt_boton"]
+      "materials": {
+        "default": "yt_boton"
+      },
+      "textures": {
+        "default": "textures/entity/yt_botones"
+      },
+      "geometry": {
+        "default": "geometry.yt_boton"
+      },
+      "animations": {
+        "rot": "animation.yt_boton.rot"
+      },
+      "scripts": {
+        "animate": [
+          "rot"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.yt_boton"
+      ]
     }
   }
 }

@@ -2,7 +2,13 @@
 import { world, system } from "@minecraft/server";
 
 export const COLS = 32, ROWS = 18, N = COLS * ROWS;
-const SIZE = 0.5;               // tamaño de cada mosaico en bloques
+// tamaños: [bloques por mosaico, distancia al jugador]  (pantalla = 32x18 mosaicos)
+export const SIZES = [
+  { name: "Pequeña (2x1 bloques, como un cuadro)", tile: 1 / 16, dist: 3, factor: 0.125 },
+  { name: "Mediana (8x4.5 bloques)", tile: 0.25, dist: 6, factor: 0.5 },
+  { name: "Grande (16x9 bloques)", tile: 0.5, dist: 10, factor: 1 },
+  { name: "Gigante (32x18 bloques)", tile: 1, dist: 18, factor: 2 },
+];
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const LUT = new Int16Array(128).fill(0);
 for (let i = 0; i < 64; i++) LUT[B64.charCodeAt(i)] = i;
@@ -30,9 +36,11 @@ function* buildJob(player) {
   const dirs = [[0, 1], [-1, 0], [0, -1], [1, 0]];
   const [dx, dz] = dirs[Math.round((((yaw % 360) + 360) % 360) / 90) % 4];
   const [rx, rz] = [-dz, dx];                     // derecha del jugador
+  const sz = Math.min(3, Math.max(0, prop("yt:size", 2)));
+  const SIZE = SIZES[sz].tile, D = SIZES[sz].dist;
   const p = player.location;
-  const cx = Math.floor(p.x) + 0.5 + dx * 10, cz = Math.floor(p.z) + 0.5 + dz * 10;
-  const by = Math.floor(p.y) + 1;
+  const cx = Math.floor(p.x) + 0.5 + dx * D, cz = Math.floor(p.z) + 0.5 + dz * D;
+  const by = Math.floor(p.y) + (sz === 0 ? 1.2 : 1);
   const W = COLS * SIZE;
   const rot = dx !== 0 ? 1 : 0;
   const inv = prop("yt:inv", false), mir = prop("yt:mir", 0);
@@ -47,6 +55,7 @@ function* buildJob(player) {
       e.setProperty("yt:r", rot);
       e.setProperty("yt:m", mir);
       e.setProperty("yt:c", prop("yt:crt", 1));
+      e.setProperty("yt:s", sz);
       const idx = r * COLS + (inv ? COLS - 1 - c : c);
       e.setDynamicProperty("yt:i", idx);
       tiles[idx] = e;
@@ -55,11 +64,13 @@ function* buildJob(player) {
   }
   // Botones debajo de la pantalla, como en los mods de Java: ⏪ ⏯ ⏩ ■ ☰ (se golpean / tocan)
   for (let k = 0; k < 5; k++) {
-    const off = (k - 2) * 0.75;
-    const e = dim.spawnEntity("yt:boton", { x: cx + rx * off, y: by - 0.75, z: cz + rz * off });
+    const bs = sz === 0 ? 0.3 : 0.75;
+    const off = (k - 2) * bs;
+    const e = dim.spawnEntity("yt:boton", { x: cx + rx * off, y: by - bs, z: cz + rz * off });
     e.setRotation({ x: 0, y: 0 });
     e.setProperty("yt:r", rot);
     e.setProperty("yt:k", k);
+    e.setProperty("yt:s", sz === 0 ? 0 : 2);
   }
   resetCache();
   onReset();

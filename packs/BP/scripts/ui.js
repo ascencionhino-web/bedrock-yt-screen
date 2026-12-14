@@ -1,6 +1,7 @@
 // Control remoto: un objeto que abre un menú para pegar el link y manejar la pantalla.
 import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { SIZES } from "./core.js";
 
 const ITEM = "yt:control";
 
@@ -62,7 +63,19 @@ export function installUI(handle) {
       .button("Quitar pantalla")
       .show(player);
     if (r.canceled) return;
-    run(player, r.selection === 0 ? "yt:crear" : "yt:quitar");
+    if (r.selection === 1) { run(player, "yt:quitar"); return; }
+    const cur = Number(world.getDynamicProperty("yt:size") ?? 2);
+    const t = await new ActionFormData()
+      .title("Tamaño de la pantalla")
+      .body("Se crea frente a ti, mirando hacia donde miras.")
+      .button(SIZES[0].name + (cur === 0 ? "  ✔" : ""))
+      .button(SIZES[1].name + (cur === 1 ? "  ✔" : ""))
+      .button(SIZES[2].name + (cur === 2 ? "  ✔" : ""))
+      .button(SIZES[3].name + (cur === 3 ? "  ✔" : ""))
+      .show(player);
+    if (t.canceled) return;
+    world.setDynamicProperty("yt:size", t.selection);
+    run(player, "yt:crear");
   }
 
   // Botones físicos de la pantalla

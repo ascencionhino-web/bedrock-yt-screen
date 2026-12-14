@@ -59,6 +59,15 @@
           ],
           "default": 1,
           "client_sync": true
+        },
+        "yt:s": {
+          "type": "int",
+          "range": [
+            0,
+            3
+          ],
+          "default": 2,
+          "client_sync": true
         }
       }
     },
