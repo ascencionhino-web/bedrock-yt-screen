@@ -1,10 +1,10 @@
-// Audio en vivo por síntesis: 24 bandas, cada una con un tono puro (yt.sN) y un ruido (yt.nN) en loop.
+// Audio en vivo por síntesis (como la 0.3.0): 15 bandas de 70 a ~1400 Hz, cada una con un tono puro (yt.sN) y un ruido (yt.nN) en loop.
 // El puente manda 20 veces por segundo: volumen del tono, tono exacto y volumen del ruido por banda.
 // Necesita Minecraft 26.60+ (SoundInstance.setVolume / setPitch, loopCount, isBroadcast).
 import { world, system } from "@minecraft/server";
 import { prop, say } from "./core.js";
 
-const NB = 24, DB = 48, P_LO = 0.8, P_HI = 1.25;
+const NB = 24, NUSE = 15, DB = 48, P_LO = 0.8, P_HI = 1.25;
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const LUT = new Int16Array(128);
 for (let i = 0; i < 64; i++) LUT[B64.charCodeAt(i)] = i;
@@ -30,7 +30,7 @@ function start() {
   const dim = world.getDimension(loc.d);
   const pos = { x: loc.x, y: loc.y, z: loc.z };
   try {
-    for (let i = 0; i < NB; i++) {
+    for (let i = 0; i < NUSE; i++) {
       for (const k of ["s", "n"]) {
         const s = dim.playSound(`yt.${k}${i}`, pos, { volume: 0.0001, pitch: 1, loopCount: -1, isBroadcast: true });
         if (!s || typeof s.setVolume !== "function") throw new Error("sin SoundInstance");
@@ -50,7 +50,7 @@ export function handleAudio(m) {
   if (disabled) return;
   if (!inst.length && !start()) return;
   lastMsg = Date.now();
-  for (let b = 0; b < NB; b++) {
+  for (let b = 0; b < NUSE; b++) {
     const o = b * 3;
     const qs = LUT[m.charCodeAt(o)], qp = LUT[m.charCodeAt(o + 1)], qn = LUT[m.charCodeAt(o + 2)];
     const sIns = inst[2 * b], nIns = inst[2 * b + 1];

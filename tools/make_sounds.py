@@ -8,6 +8,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SR = 32000
 NB = 24
+NUSE = 15   # Minecraft suena ~32 sonidos a la vez: solo se usan las 15 bandas de abajo (tono+ruido = 30), como en la 0.3.0
 F_LO, F_HI = 70.0, 7000.0
 
 
@@ -31,6 +32,8 @@ def main():
     defs = {}
     t1 = np.arange(SR) / SR                     # 1 s
     for i, fc in enumerate(c):
+        if i >= NUSE:
+            break
         f = round(fc)                            # entero -> ciclos exactos en 1 s -> loop sin clic
         s = np.sin(2 * np.pi * f * t1) * (0.25 * np.sqrt(2))     # RMS 0.25
         write_ogg(os.path.join(out, f"s{i}.ogg"), s)
