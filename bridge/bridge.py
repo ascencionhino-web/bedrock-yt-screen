@@ -374,6 +374,7 @@ def main():
     print(f"     (desde otro dispositivo usa la IP de esta PC en vez de 127.0.0.1)")
     print(f"  BDS: http://{a.host}:{a.puerto}")
     print("Pega un link de YouTube y Enter.  'pausa' / 'seguir' / '+' / '-' / 'stop', 'salir' para cerrar.")
+    print("Audio: 'ruido 50' cambia el 'shhh' en vivo (0 = sin ruido, 100 = completo).")
     print("Pruebas (con el juego conectado y SIN video): p8, veld, vel95  (y p1..p7, vel)")
     try:
         while True:
@@ -392,6 +393,13 @@ def main():
                 print("[=] -10 s" if player.seek(-10) else "[!] no hay video")
             elif line in ("seguir", "c"):
                 print("[=] continúa" if player.resume() else "[!] no está en pausa")
+            elif line.startswith("ruido"):
+                try:
+                    v = float(line.split()[1])
+                    audiomod.NOISE_GAIN = max(0.0, min(100.0, v)) / 100
+                    print(f"[=] ruido al {v:.0f}%  (más alto = más voz pero más 'shhh'; más bajo = más limpio)")
+                except Exception:
+                    print(f"[=] ruido al {audiomod.NOISE_GAIN * 100:.0f}%.  Uso: ruido 50   (0 a 100, se nota al momento)")
             elif line in PRUEBAS:
                 gl = link
                 if not getattr(gl, "send_test", None) or not gl.clients:

@@ -14,7 +14,7 @@ NFFT = 2048
 NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
-NOISE_GAIN = 1.0         # como la 0.3.0 (bajarlo quitaba la voz y dejaba solo lo robótico)
+NOISE_GAIN = 0.5         # -6 dB al ruido (el 'shhh'); se cambia en vivo con 'ruido N' en la consola
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
