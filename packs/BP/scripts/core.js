@@ -1,5 +1,5 @@
 // Parte común: crear la pantalla y copiar los mosaicos a las entidades.
-import { world, system } from "@minecraft/server";
+import { world, system, BlockPermutation } from "@minecraft/server";
 
 export const COLS = 32, ROWS = 18, N = COLS * ROWS;
 // tamaños: [bloques por mosaico, distancia al jugador]  (pantalla = 32x18 mosaicos)
@@ -72,12 +72,47 @@ function* buildJob(player) {
     e.setProperty("yt:k", k);
     e.setProperty("yt:s", sz === 0 ? 0 : 2);
   }
+  {
+    const xs = [cx - Math.abs(rx) * W / 2, cx + Math.abs(rx) * W / 2], zs = [cz - Math.abs(rz) * W / 2, cz + Math.abs(rz) * W / 2];
+    const box = { d: dim.id, x0: Math.floor(xs[0]), x1: Math.floor(xs[1] - 0.001), y0: Math.floor(by), y1: Math.floor(by + ROWS * SIZE - 0.001),
+                  z0: Math.floor(zs[0]), z1: Math.floor(zs[1] - 0.001) };
+    world.setDynamicProperty("yt:luz", JSON.stringify(box));
+    system.runJob(lightJob(dim, box, true));
+  }
   resetCache();
   onReset();
   say(`Pantalla creada (${W}x${ROWS * SIZE} bloques).`);
 }
 
+// Bloques de luz invisibles donde está la pantalla: así brilla igual de día y de noche
+function isLight(b) { return b && (b.typeId === "minecraft:light_block_15" || b.typeId === "minecraft:light_block"); }
+function setLight(b) {
+  try { b.setType("minecraft:light_block_15"); return; } catch { }
+  try { b.setPermutation(BlockPermutation.resolve("minecraft:light_block", { block_light_level: 15 })); } catch { }
+}
+function* lightJob(dim, box, on) {
+  let n = 0;
+  for (let x = box.x0; x <= box.x1; x++)
+    for (let y = box.y0; y <= box.y1; y++)
+      for (let z = box.z0; z <= box.z1; z++) {
+        try {
+          const b = dim.getBlock({ x, y, z });
+          if (!b) continue;
+          if (on && b.typeId === "minecraft:air") setLight(b);
+          else if (!on && isLight(b)) b.setType("minecraft:air");
+        } catch { }
+        if (++n % 200 === 0) yield;
+      }
+}
+function removeLights() {
+  try {
+    const box = JSON.parse(world.getDynamicProperty("yt:luz") ?? "null");
+    if (box) { system.runJob(lightJob(world.getDimension(box.d), box, false)); world.setDynamicProperty("yt:luz", undefined); }
+  } catch { }
+}
+
 function removeAll() {
+  removeLights();
   for (const dimId of ["overworld", "nether", "the_end"]) {
     try { for (const e of world.getDimension(dimId).getEntities({ type: "yt:tile" })) e.remove(); } catch { }
     try { for (const e of world.getDimension(dimId).getEntities({ type: "yt:boton" })) e.remove(); } catch { }
