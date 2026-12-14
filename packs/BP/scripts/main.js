@@ -4,9 +4,10 @@
 // Video: /scriptevent yt:play <link>   ·   /scriptevent yt:stop   (el puente lo lee como etiqueta)
 import { system, world } from "@minecraft/server";
 import { applyTiles, commonCommand, hasScreen, say, stats, statsText } from "./core.js";
+import { installUI } from "./ui.js";
 
 let lastFrame = -1;
-system.afterEvents.scriptEventReceive.subscribe((ev) => {
+function handle(ev) {
   if (ev.id === "yt:f") {
     if (!hasScreen()) return;
     const m = ev.message;
@@ -40,4 +41,6 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     p.addTag("ytq_" + hex);
     say("Pedido enviado al puente...");
   }
-}, { namespaces: ["yt"] });
+}
+system.afterEvents.scriptEventReceive.subscribe(handle, { namespaces: ["yt"] });
+installUI(handle);

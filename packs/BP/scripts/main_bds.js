@@ -3,6 +3,7 @@
 import { world, system } from "@minecraft/server";
 import { http, HttpRequest, HttpRequestMethod } from "@minecraft/server-net";
 import { applyTiles, commonCommand, hasScreen, prop, say, setOnReset, stats, statsText, N } from "./core.js";
+import { installUI } from "./ui.js";
 
 let lastFrame = -1, inflight = false;
 setOnReset(() => { lastFrame = -1; });
@@ -32,7 +33,7 @@ function bridgeCall(path, body) {
   return http.request(req);
 }
 
-system.afterEvents.scriptEventReceive.subscribe((ev) => {
+function handle(ev) {
   if (commonCommand(ev)) return;
   const msg = (ev.message ?? "").trim();
   switch (ev.id) {
@@ -52,4 +53,6 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         .catch(() => say("§cNo hay conexión con yt-puente."));
       break;
   }
-}, { namespaces: ["yt"] });
+}
+system.afterEvents.scriptEventReceive.subscribe(handle, { namespaces: ["yt"] });
+installUI(handle);

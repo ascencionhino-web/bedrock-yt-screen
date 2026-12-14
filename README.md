@@ -12,6 +12,9 @@ Dos modos, mismo puente (`yt-puente.exe`) y mismo resource pack:
 | **BDS** | el addon pide los frames por HTTP (`@minecraft/server-net`) | servidor dedicado + Beta APIs |
 
 ## Mundo local / Realm (con amigos)
+
+Al entrar recibes un **Control YouTube**: úsalo y sale un menú para pegar el link, parar, crear o quitar la pantalla.
+
 1. Importa `pantalla-youtube.mcaddon` y actívalo en el mundo (BP + RP). Trucos activados.
 2. En Ajustes → General → **WebSockets**: activa WebSockets y **desactiva "Require Encrypted WebSockets"**.
    El dueño del mundo también debe tener "Websockets Enabled".

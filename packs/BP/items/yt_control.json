@@ -1,0 +1,12 @@
+{
+  "format_version": "1.21.40",
+  "minecraft:item": {
+    "description": { "identifier": "yt:control", "menu_category": { "category": "equipment" } },
+    "components": {
+      "minecraft:icon": "yt_control",
+      "minecraft:display_name": { "value": "Control YouTube" },
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true
+    }
+  }
+}

@@ -39,6 +39,7 @@ bds["modules"][1]["uuid"] = BDS_UUIDS[2]
 bds["modules"][1]["entry"] = "scripts/main_bds.js"
 bds["dependencies"] = [bpm["dependencies"][0],
     {"module_name": "@minecraft/server", "version": "2.9.0"},
+    {"module_name": "@minecraft/server-ui", "version": "2.0.0"},
     {"module_name": "@minecraft/server-net", "version": "1.0.0-beta"},
     {"module_name": "@minecraft/server-admin", "version": "1.0.0-beta"}]
 
