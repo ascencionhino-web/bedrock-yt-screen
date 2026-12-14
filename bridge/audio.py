@@ -66,7 +66,13 @@ class Analyzer:
         keep = np.argsort(amp)[-NOTES_MAX:]               # solo suenan las 20 notas más fuertes
         notes = np.zeros_like(amp)
         notes[keep] = amp[keep]
-        hiss = np.array([np.sqrt(spec[m].sum()) for m in self.hbins]) * NOISE_GAIN
+        # el "shhh" (consonantes) con ventana corta de 64 ms: las palabras cortas no se embarran
+        if not hasattr(self, "win_s"):
+            self.win_s = np.hanning(NFFT // 2).astype(np.float32)
+            frs = np.fft.rfftfreq(NFFT // 2, 1 / SR)
+            self.hbins_s = [np.where((frs >= l) & (frs < h))[0] for l, h in zip(NOISE_EDGES[:-1], NOISE_EDGES[1:])]
+        spec_s = np.abs(np.fft.rfft(self.buf[-(NFFT // 2):] * self.win_s)) ** 2 * 2   # *2: misma escala que la larga
+        hiss = np.array([np.sqrt(spec_s[m].sum()) for m in self.hbins_s]) * NOISE_GAIN
         top = max(notes.max(), hiss.max())
         self.peak_long = max(top, self.peak_long * 0.9995)
         self.ref = max(top, self.ref * AGC_RELEASE, self.peak_long * AGC_FLOOR, 1e-4)
