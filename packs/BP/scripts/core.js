@@ -36,7 +36,7 @@ function* buildJob(player) {
   const dirs = [[0, 1], [-1, 0], [0, -1], [1, 0]];
   const [dx, dz] = dirs[Math.round((((yaw % 360) + 360) % 360) / 90) % 4];
   const [rx, rz] = [-dz, dx];                     // derecha del jugador
-  const sz = Math.min(3, Math.max(0, prop("yt:size", 2)));
+  const sz = 1;   // tamaño fijo: mediana
   const SIZE = SIZES[sz].tile, D = SIZES[sz].dist;
   const p = player.location;
   const cx = Math.floor(p.x) + 0.5 + dx * D, cz = Math.floor(p.z) + 0.5 + dz * D;
