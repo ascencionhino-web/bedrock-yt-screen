@@ -32,7 +32,7 @@ try:
 except ImportError:          # sin cifrado: hay que desactivar "Require Encrypted WebSockets"
     ec = None
 MAX_MSG = 240           # largo de cada /scriptevent (antes 2000; mensajes largos podrían tumbar el mundo)
-MAX_INFLIGHT = 40       # el juego admite 100 comandos esperando respuesta
+MAX_INFLIGHT = 60       # el juego admite 100 comandos esperando respuesta
 ERR_MIN = 10.0          # solo se manda un mosaico si en pantalla se ve distinto (error medio > esto)
 REFRESH = 6             # mosaicos que se reenvían siempre por frame (corrige si se recreó la pantalla)
 CMD_VERSION = 42        # versión de sintaxis de comandos actual
