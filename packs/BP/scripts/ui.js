@@ -63,19 +63,25 @@ export function installUI(handle) {
     const f = await new ModalFormData()
       .title("Ajustes de audio")
       .slider("0 = versión 2 (sin robot)   100 = versión 1 (más claro)", 0, 100, { valueStep: 10, defaultValue: Math.round(cur / 10) * 10 })
-      .slider("Voz (100 = normal, más = voces más fuertes)", 100, 400, { valueStep: 25, defaultValue: Number(world.getDynamicProperty("yt:voz") ?? 100) })
+      .slider("Graves (bajo, bombo)", 0, 300, { valueStep: 25, defaultValue: Number(world.getDynamicProperty("yt:gra") ?? 100) })
+      .slider("Voz (medios)", 0, 400, { valueStep: 25, defaultValue: Number(world.getDynamicProperty("yt:voz") ?? 100) })
+      .slider("Agudos (solo si la primera barrita no está en 0)", 0, 300, { valueStep: 25, defaultValue: Number(world.getDynamicProperty("yt:agu") ?? 100) })
       .slider("Shhh (100 = normal, menos = menos shhh)", 0, 100, { valueStep: 10, defaultValue: Number(world.getDynamicProperty("yt:shh") ?? 100) })
       .show(player);
     if (f.canceled) return;
     const v = Number(f.formValues?.[0] ?? 0);
-    const voz = Number(f.formValues?.[1] ?? 100);
-    const shh = Number(f.formValues?.[2] ?? 100);
+    const gra = Number(f.formValues?.[1] ?? 100);
+    const voz = Number(f.formValues?.[2] ?? 100);
+    const agu = Number(f.formValues?.[3] ?? 100);
+    const shh = Number(f.formValues?.[4] ?? 100);
+    world.setDynamicProperty("yt:gra", gra);
+    world.setDynamicProperty("yt:agu", agu);
     world.setDynamicProperty("yt:shh", shh);
     if (15 + Math.round(v * 9 / 100) !== getBands()) setBands(15 + Math.round(v * 9 / 100));
     world.setDynamicProperty("yt:voz", voz);
     for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
-    player.addTag(`ytq_set_v${voz}_r${shh}`);
-    player.sendMessage(`§b[YT]§r Audio en ${v}  (${getBands()} bandas), voz ${voz}, shhh ${shh}`);
+    player.addTag(`ytq_set_g${gra}_v${voz}_a${agu}_r${shh}`);
+    player.sendMessage(`§b[YT]§r Audio en ${v}  (${getBands()} bandas)  graves ${gra}, voz ${voz}, agudos ${agu}, shhh ${shh}`);
   }
 
   // Menú del botón ☰ de la pantalla

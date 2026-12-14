@@ -422,6 +422,8 @@ class GameLink:
                         elif k == "t": am.PITCH_HOLD = n / 100
                         elif k == "z": am.TONAL_POW = n / 100
                         elif k == "v": am.VOICE_GAIN = n / 100
+                        elif k == "g": am.BASS_GAIN = n / 100
+                        elif k == "a": am.TREBLE_GAIN = n / 100
                     print(f"[=] audio: ruido {am.NOISE_GAIN*100:.0f}  cola {am.RELEASE*100:.0f}  tono estable {am.PITCH_HOLD*100:.0f}  quitar zumbido {am.TONAL_POW*100:.0f}  voz {am.VOICE_GAIN*100:.0f}")
                     continue
                 if val == "resume":

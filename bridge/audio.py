@@ -15,6 +15,8 @@ NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
 NOISE_GAIN = 1.0         # 1 = como la versión 2; menos = menos 'shhh'
+BASS_GAIN = 1.0
+TREBLE_GAIN = 1.0
 VOICE_GAIN = 1.0         # 1 = como la versión 2; se cambia desde Ajustes de audio
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -62,8 +64,12 @@ class Analyzer:
             f = (kk + float(np.clip(d, -0.5, 0.5))) * SR / NFFT
             pitch[b] = np.clip(f / CENTERS[b], P_LO, P_HI)
             amp = np.sqrt(e)
-            if 280 <= CENTERS[b] <= 1500:
-                amp *= VOICE_GAIN                    # realce de la voz (barrita "Voz" del juego)
+            if CENTERS[b] < 280:
+                amp *= BASS_GAIN                     # barrita "Graves"
+            elif CENTERS[b] <= 1500:
+                amp *= VOICE_GAIN                    # barrita "Voz"
+            else:
+                amp *= TREBLE_GAIN                   # barrita "Agudos"
             sine[b] = amp * tonal
             noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * NOISE_GAIN   # barrita "Shhh" del juego
         top = max(sine.max(), noise.max())
