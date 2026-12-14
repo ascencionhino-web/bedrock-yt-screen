@@ -63,11 +63,16 @@ export function installUI(handle) {
     const f = await new ModalFormData()
       .title("Ajustes de audio")
       .slider("0 = versión 2 (sin robot)   100 = versión 1 (más claro)", 0, 100, { valueStep: 10, defaultValue: Math.round(cur / 10) * 10 })
+      .slider("Voz (100 = normal, más = voces más fuertes)", 100, 400, { valueStep: 25, defaultValue: Number(world.getDynamicProperty("yt:voz") ?? 100) })
       .show(player);
     if (f.canceled) return;
     const v = Number(f.formValues?.[0] ?? 0);
-    setBands(15 + Math.round(v * 9 / 100));
-    player.sendMessage(`§b[YT]§r Audio en ${v}  (${getBands()} bandas)`);
+    const voz = Number(f.formValues?.[1] ?? 100);
+    if (15 + Math.round(v * 9 / 100) !== getBands()) setBands(15 + Math.round(v * 9 / 100));
+    world.setDynamicProperty("yt:voz", voz);
+    for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
+    player.addTag(`ytq_set_v${voz}`);
+    player.sendMessage(`§b[YT]§r Audio en ${v}  (${getBands()} bandas), voz ${voz}`);
   }
 
   // Menú del botón ☰ de la pantalla
