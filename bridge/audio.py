@@ -20,6 +20,8 @@ EQ = np.array([0.92] * 19 + [1.13, 1.23, 1.37] + [1.6] * 6)
 DB_RANGE = 48.0
 NOISE_GAIN = 0.5         # -6 dB al ruido (el 'shhh'); se cambia en vivo con 'ruido N' en la consola
 PITCH_HOLD = 0.06        # ~6%: cambios de tono menores no se mandan
+VOICE_GAIN = 1.4         # realce de la voz (300-3400 Hz); 1 = sin realce
+TONAL_POW = 0.5          # quitar zumbido: 0 = nada, 1 = mucho (más alto baja los tonos sin nota clara)
 RELEASE = 0.66           # caída del volumen por cuadro (50 ms); 'cola N' en la consola lo cambia
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -59,7 +61,7 @@ class Analyzer:
             if len(idx) <= 3:
                 tonal = 1.0                          # banda muy angosta: todo es "tono"
             else:
-                tonal = float(np.clip(peak / e, 0, 1)) ** 0.5
+                tonal = float(np.clip(peak / e, 0, 1)) ** TONAL_POW
             # frecuencia del pico (interpolación parabólica)
             kk = idx[k]
             if 0 < kk < len(spec) - 1:
@@ -71,7 +73,7 @@ class Analyzer:
             pitch[b] = np.clip(f / CENTERS[b], P_LO, P_HI)
             amp = np.sqrt(e)
             if KIND[b] == "s":
-                sine[b] = amp * tonal * EQ[b]            # si la banda no tiene un tono claro, se baja (quita el zumbido)
+                sine[b] = amp * tonal * EQ[b] * (VOICE_GAIN if 300 <= CENTERS[b] <= 3400 else 1.0)           # si la banda no tiene un tono claro, se baja (quita el zumbido)
             else:
                 noise[b] = amp * NOISE_GAIN * EQ[b]      # agudos: ruido (s, ch); 'ruido N' lo ajusta
         # tono estable: no se mueve por cambios chicos (el temblor sonaba a robot)

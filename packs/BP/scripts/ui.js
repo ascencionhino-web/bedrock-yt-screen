@@ -33,6 +33,29 @@ export function installUI(handle) {
     if (url) run(player, "yt:play", url);
   }
 
+  // Ajustes de audio en vivo (el puente los aplica al momento)
+  const AUD_DEF = { v: 140, r: 50, c: 66, t: 6, z: 50 };
+  async function audioForm(player) {
+    let cur = AUD_DEF;
+    try { cur = { ...AUD_DEF, ...JSON.parse(String(world.getDynamicProperty("yt:aud") ?? "{}")) }; } catch { }
+    const f = await new ModalFormData()
+      .title("Ajustes de audio")
+      .slider("Voz (100 = normal, más = voces más fuertes)", 50, 300, { valueStep: 10, defaultValue: cur.v })
+      .slider("Ruido de agudos (el 'shhh' de las s)", 0, 100, { valueStep: 5, defaultValue: cur.r })
+      .slider("Cola (alto = suave y ligado, bajo = claro)", 40, 85, { valueStep: 1, defaultValue: cur.c })
+      .slider("Tono estable (alto = tiembla menos)", 0, 15, { valueStep: 1, defaultValue: cur.t })
+      .slider("Quitar zumbido de fondo", 0, 100, { valueStep: 5, defaultValue: cur.z })
+      .toggle("Volver a los valores normales", { defaultValue: false })
+      .show(player);
+    if (f.canceled) return;
+    const v = f.formValues ?? [];
+    const s = v[5] ? AUD_DEF : { v: Number(v[0]), r: Number(v[1]), c: Number(v[2]), t: Number(v[3]), z: Number(v[4]) };
+    world.setDynamicProperty("yt:aud", JSON.stringify(s));
+    for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
+    player.addTag(`ytq_set_v${s.v}_r${s.r}_c${s.c}_t${s.t}_z${s.z}`);
+    player.sendMessage(`§b[YT]§r Audio: voz ${s.v}, ruido ${s.r}, cola ${s.c}, tono estable ${s.t}, zumbido ${s.z}`);
+  }
+
   // Menú del botón ☰ de la pantalla
   async function screenMenu(player) {
     const r = await new ActionFormData()
@@ -44,6 +67,7 @@ export function installUI(handle) {
       .button("Efecto CRT (encender/apagar)")
       .button("Voltear cuadritos (espejo)")
       .button("Invertir imagen")
+      .button("Ajustes de audio")
       .show(player);
     if (r.canceled) return;
     if (r.selection === 0) await connectForm(player);
@@ -52,6 +76,7 @@ export function installUI(handle) {
     else if (r.selection === 3) run(player, "yt:crt");
     else if (r.selection === 4) run(player, "yt:espejo");
     else if (r.selection === 5) run(player, "yt:invertir");
+    else if (r.selection === 6) await audioForm(player);
   }
 
   // Menú del objeto Control: solo poner y quitar la pantalla

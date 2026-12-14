@@ -393,7 +393,7 @@ class GameLink:
                 await ws.send(c)
 
         async def handle_tags(text):
-            for tok in set(re.findall(r"ytq_(?:stop|pause|resume|fwd|back|[0-9a-f]+)", text)):
+            for tok in set(re.findall(r"ytq_(?:stop|pause|resume|fwd|back|set_[a-z0-9_]+|[0-9a-f]+)", text)):
                 rid, c = self._cmd(f"tag @a remove {tok}")
                 inflight[rid] = time.time()
                 await ws.send(c)
@@ -408,6 +408,21 @@ class GameLink:
                 if val in ("fwd", "back"):
                     d = 10 if val == "fwd" else -10
                     await say(f"{'+' if d > 0 else ''}{d} s" if self.player.seek(d) else "No hay video.")
+                    continue
+                if val.startswith("set_"):
+                    # ajustes de audio desde el menú del juego: set_r50_c66_t6_z50
+                    import audio as am
+                    for part in val[4:].split("_"):
+                        try:
+                            k, n = part[0], int(part[1:])
+                        except Exception:
+                            continue
+                        if k == "r": am.NOISE_GAIN = n / 100
+                        elif k == "c": am.RELEASE = n / 100
+                        elif k == "t": am.PITCH_HOLD = n / 100
+                        elif k == "z": am.TONAL_POW = n / 100
+                        elif k == "v": am.VOICE_GAIN = n / 100
+                    print(f"[=] audio: ruido {am.NOISE_GAIN*100:.0f}  cola {am.RELEASE*100:.0f}  tono estable {am.PITCH_HOLD*100:.0f}  quitar zumbido {am.TONAL_POW*100:.0f}  voz {am.VOICE_GAIN*100:.0f}")
                     continue
                 if val == "resume":
                     await say("Continúa." if self.player.resume() else "No está en pausa.")
