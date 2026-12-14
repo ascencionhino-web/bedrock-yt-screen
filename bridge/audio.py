@@ -14,7 +14,8 @@ NFFT = 2048
 NB = 16
 F_LO, F_HI = 80.0, 7000.0
 DB_RANGE = 48.0
-GATE = 32.0              # por debajo de esto, silencio (quitaba el "fondo" robótico en partes quietas)
+GATE = 32.0
+NOISE_GAIN = 0.55        # menos ruido: sonaba a estática y tapaba la voz              # por debajo de esto, silencio (quitaba el "fondo" robótico en partes quietas)
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
@@ -56,10 +57,8 @@ class Analyzer:
             if len(idx) <= 3:
                 tonal = 1.0                          # banda muy angosta: todo es "tono"
             else:
-                # más estricto: solo es "tono" si el pico domina de verdad (si no, sonaba a zumbido robótico)
-                tonal = float(np.clip((peak / e - 0.35) / 0.65, 0, 1))
-            if CENTERS[b] > 2500:
-                tonal *= 0.4                         # en agudos casi todo es ruido (s, platillos)
+                # como en la versión donde se entendían las voces (los armónicos de la voz son "tono")
+                tonal = float(np.clip(peak / e, 0, 1)) ** 0.5
             # frecuencia del pico (interpolación parabólica)
             kk = idx[k]
             if 0 < kk < len(spec) - 1:
@@ -75,7 +74,7 @@ class Analyzer:
             elif KIND[b] == "n":
                 tonal = 0.0
             sine[b] = amp * tonal
-            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2))
+            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * NOISE_GAIN
         # suavizado: sube rápido, baja más lento (evita el "aleteo" a 20 Hz)
         sine = np.maximum(sine, self.ps * 0.7)
         noise = np.maximum(noise, self.pn * 0.7)
