@@ -11,12 +11,16 @@ import hashlib
 import json
 import struct
 import time
+import traceback
 import uuid
+
+import numpy as np
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 MAX_MSG = 2000          # /scriptevent admite 2048 caracteres
 MAX_INFLIGHT = 80       # el juego admite 100 comandos esperando respuesta
-KEYFRAME_EVERY = 45     # cada tantos frames se manda la imagen completa (resincroniza)
+ERR_MIN = 10.0          # solo se manda un mosaico si en pantalla se ve distinto (error medio > esto)
+REFRESH = 6             # mosaicos que se reenvían siempre por frame (corrige si se recreó la pantalla)
 CMD_VERSION = 42        # versión de sintaxis de comandos actual
 
 
@@ -112,8 +116,8 @@ def pack(frame_no, segs):
 
 
 class GameLink:
-    def __init__(self, player, port):
-        self.player, self.port = player, port
+    def __init__(self, player, port, max_tiles=160):
+        self.player, self.port, self.max_tiles = player, port, max_tiles
         self.clients = 0
 
     def _cmd(self, line):
@@ -167,30 +171,51 @@ class GameLink:
                             await say("Cargando video...")
 
         async def sender_task():
-            last, prev, sent = -1, None, 0
+            enc = self.player.enc
+            n = enc.rows * enc.cols
+            disp = np.zeros((n, 64, 3), np.float32)      # lo que el juego tiene en pantalla (empieza negro)
+            last, rr = -1, 0
             while True:
                 now = time.time()
                 for k, t in list(inflight.items()):
                     if now - t > 5:
                         inflight.pop(k, None)
-                r = self.player.get(last)
-                if r is None or len(inflight) > MAX_INFLIGHT - 5:
+                r = self.player.get_img(last) if len(inflight) < MAX_INFLIGHT - 10 else None
+                if r is None:
                     await asyncio.sleep(0.005)
                     continue
-                last, cur = r
-                full = sent % KEYFRAME_EVERY == 0
-                msgs = pack(last, segments(prev, cur, full))
-                if len(inflight) + len(msgs) > MAX_INFLIGHT:
-                    continue                      # saltar este frame; prev sigue siendo lo que tiene el juego
-                for m in msgs:
+                last, img = r
+                X = enc.tiles(img.astype(np.float32))
+                err = np.abs(disp - X).mean((1, 2))
+                cand = np.where(err > ERR_MIN)[0]
+                cand = cand[np.argsort(-err[cand])][:self.max_tiles]
+                extra = (np.arange(REFRESH) + rr) % n
+                rr = (rr + REFRESH) % n
+                idx = np.unique(np.concatenate([cand, extra]))
+                p, a, b = enc.encode_arrays(img)
+                strs = enc.tile_strings(p[idx], a[idx], b[idx])
+                disp[idx] = enc.recon_tiles(p[idx], a[idx], b[idx])
+                segs, i = [], 0
+                while i < len(idx):                     # tramos de índices consecutivos
+                    j = i
+                    while j + 1 < len(idx) and idx[j + 1] == idx[j] + 1:
+                        j += 1
+                    segs.append((int(idx[i]), "".join(strs[i:j + 1])))
+                    i = j + 1
+                for m in pack(last, segs):
                     rid, c = self._cmd("scriptevent yt:f " + m)
                     inflight[rid] = time.time()
                     await ws.send(c)
-                prev, sent = cur, sent + 1
 
         tasks = [asyncio.create_task(reader_task()), asyncio.create_task(sender_task())]
         try:
-            await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
+            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
+            for t in done:
+                e = t.exception()
+                if e and not isinstance(e, (ConnectionError, asyncio.IncompleteReadError)):
+                    traceback.print_exception(e)
+                elif e:
+                    print("[i]", type(e).__name__, e)
         finally:
             for t in tasks:
                 t.cancel()

@@ -9,6 +9,10 @@ for (let i = 0; i < 64; i++) LUT[B64.charCodeAt(i)] = i;
 
 let tiles = new Array(N).fill(null);   // tiles[índice de mosaico del video] = entidad
 const cache = new Int32Array(N * 3).fill(-1);
+function resetCache() {
+  cache.fill(-1);
+  for (let i = 0; i < N; i++) if (!dirty[i]) { dirty[i] = 1; queue.push(i); }
+}
 export const stats = { frames: 0, sets: 0, t0: Date.now() };
 
 export const prop = (k, d) => world.getDynamicProperty(k) ?? d;
@@ -44,7 +48,7 @@ function* buildJob(player) {
     }
     yield;
   }
-  cache.fill(-1);
+  resetCache();
   onReset();
   say(`Pantalla creada (${W}x${ROWS * SIZE} bloques).`);
 }
@@ -66,7 +70,7 @@ function rescan() {
       if (typeof i === "number" && i >= 0 && i < N) { tiles[i] = e; found++; }
     }
   }
-  if (found) { cache.fill(-1); onReset(); }
+  if (found) { resetCache(); onReset(); }
   return found;
 }
 
@@ -75,26 +79,49 @@ export function hasScreen() {
   return false;
 }
 
-// Copia "count" mosaicos desde body[start...] (8 caracteres c/u) empezando en el mosaico "first".
+// Los mosaicos que llegan se guardan como "objetivo" y se aplican poco a poco:
+// como mucho BUDGET cambios de propiedad por tick, para no trabar el mundo (sobre todo en cel).
+const BUDGET = 350;
+const target = new Int32Array(N * 3).fill(0);
+const dirty = new Uint8Array(N);
+const queue = [];
+let qhead = 0;
+
 export function applyTiles(body, start, first, count) {
   for (let k = 0; k < count; k++) {
     const i = first + k;
     const o = start + k * 8;
     if (i >= N || o + 8 > body.length) break;
     const d = (j) => LUT[body.charCodeAt(o + j)];
-    const p = (d(0) << 6) | d(1);
-    const a = (d(2) << 12) | (d(3) << 6) | d(4);
-    const b = (d(5) << 12) | (d(6) << 6) | d(7);
+    const c = i * 3;
+    target[c] = (d(0) << 6) | d(1);
+    target[c + 1] = (d(2) << 12) | (d(3) << 6) | d(4);
+    target[c + 2] = (d(5) << 12) | (d(6) << 6) | d(7);
+    if (!dirty[i]) { dirty[i] = 1; queue.push(i); }
+  }
+}
+
+system.runInterval(() => {
+  let used = 0;
+  while (qhead < queue.length && used < BUDGET) {
+    const i = queue[qhead++];
+    dirty[i] = 0;
     const e = tiles[i];
     if (!valid(e)) continue;
     const c = i * 3;
     try {
-      if (cache[c] !== p) { e.setProperty("yt:p", p); cache[c] = p; stats.sets++; }
-      if (cache[c + 1] !== a) { e.setProperty("yt:a", a); cache[c + 1] = a; stats.sets++; }
-      if (cache[c + 2] !== b) { e.setProperty("yt:b", b); cache[c + 2] = b; stats.sets++; }
+      for (let j = 0; j < 3; j++) {
+        if (cache[c + j] !== target[c + j]) {
+          e.setProperty(j === 0 ? "yt:p" : j === 1 ? "yt:a" : "yt:b", target[c + j]);
+          cache[c + j] = target[c + j];
+          used++; stats.sets++;
+        }
+      }
     } catch { }
   }
-}
+  if (qhead >= queue.length) { queue.length = 0; qhead = 0; }
+  else if (qhead > 4096) { queue.splice(0, qhead); qhead = 0; }
+}, 1);
 
 export function statsText() {
   const s = (Date.now() - stats.t0) / 1000;
@@ -129,7 +156,7 @@ export function commonCommand(ev) {
         tiles[j] = old[i];
         if (valid(old[i])) old[i].setDynamicProperty("yt:i", j);
       }
-      cache.fill(-1); onReset();
+      resetCache(); onReset();
       say("Columnas invertidas."); return true;
     }
   }

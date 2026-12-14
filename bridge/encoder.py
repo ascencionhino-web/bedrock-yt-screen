@@ -49,8 +49,22 @@ class Encoder:
         b15 = (B[:, 0] << 10) | (B[:, 1] << 5) | B[:, 2]
         return idx.astype(np.int64), a15, b15
 
+    def tile_strings(self, p, a, b):
+        """Lista de 8 caracteres por mosaico."""
+        s = self._digits(p, a, b)
+        return [s[i * 8:i * 8 + 8] for i in range(len(p))]
+
+    def recon_tiles(self, p, a, b):
+        """Lo que dibuja el juego, por mosaico: (N,64,3)."""
+        def rgb(c):
+            return np.stack([(c >> 10) & 31, (c >> 5) & 31, c & 31], 1) / 31.0 * 255
+        al = self.cb[p][:, :, None]
+        return rgb(a)[:, None, :] * (1 - al) + rgb(b)[:, None, :] * al
+
     def encode(self, img):
-        p, a, b = self.encode_arrays(img)
+        return self._digits(*self.encode_arrays(img))
+
+    def _digits(self, p, a, b):
         digits = np.stack([
             (p >> 6) & 63, p & 63,
             (a >> 12) & 63, (a >> 6) & 63, a & 63,
