@@ -130,7 +130,7 @@ system.runInterval(() => {
           used++; stats.sets++;
         }
       }
-    } catch { }
+    } catch { cache[c] = cache[c + 1] = cache[c + 2] = -1; }
   }
   if (qhead >= queue.length) { queue.length = 0; qhead = 0; }
   else if (qhead > 4096) { queue.splice(0, qhead); qhead = 0; }

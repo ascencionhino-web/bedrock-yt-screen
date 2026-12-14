@@ -34,7 +34,7 @@ except ImportError:          # sin cifrado: hay que desactivar "Require Encrypte
 MAX_MSG = 240           # largo de cada /scriptevent (antes 2000; mensajes largos podrían tumbar el mundo)
 MAX_INFLIGHT = 60       # el juego admite 100 comandos esperando respuesta
 ERR_MIN = 6.0          # solo se manda un mosaico si en pantalla se ve distinto (error medio > esto)
-REFRESH = 6             # mosaicos que se reenvían siempre por frame (corrige si se recreó la pantalla)
+REFRESH = 24            # mosaicos que se reenvían siempre por frame (corrige si se recreó la pantalla)
 CMD_VERSION = 42        # versión de sintaxis de comandos actual
 
 
@@ -261,6 +261,14 @@ class GameLink:
         await say("Puente conectado. Usa  /scriptevent yt:play <link>   o   /scriptevent yt:stop")
         streaming = [False]      # no se manda nada hasta que el jugador lo pida (prueba la conexión sola)
 
+        cmd_tiles = {}           # requestId -> mosaicos de ese comando (para reenviarlos si falla)
+        shared = {}
+
+        def mark_lost(rid):
+            t = cmd_tiles.pop(rid, None)
+            if t is not None and "disp" in shared:
+                shared["disp"][t] = 1e6          # fuerza a reenviarlos
+
         async def reader_task():
             while True:
                 raw = await ws.recv()
@@ -278,6 +286,10 @@ class GameLink:
                         await handle_tags(msg.get("body", {}).get("statusMessage", "") or "")
                         continue
                     st = msg.get("body", {}).get("statusCode", 0)
+                    if st and st < 0:
+                        mark_lost(h.get("requestId"))
+                    else:
+                        cmd_tiles.pop(h.get("requestId"), None)
                     if st and st < 0 and "etiqueta" not in str(msg.get("body", {}).get("statusMessage", "")).lower() \
                             and "tag" not in str(msg.get("body", {}).get("statusMessage", "")).lower():
                         print("[!] comando falló:", msg.get("body", {}).get("statusMessage"))
@@ -304,6 +316,7 @@ class GameLink:
             enc = self.player.enc
             n = enc.rows * enc.cols
             disp = np.zeros((n, 64, 3), np.float32)      # lo que el juego tiene en pantalla (empieza negro)
+            shared["disp"] = disp
             last, rr, alast, asil = -1, 0, -1, True
             while True:
                 # audio primero (poco dato, 20 veces por segundo)
@@ -324,6 +337,7 @@ class GameLink:
                 for k, t in list(inflight.items()):
                     if now - t > 5:
                         inflight.pop(k, None)
+                        mark_lost(k)
                 ok = len(inflight) < MAX_INFLIGHT - 10
                 r = self.player.get_img(last) if ok else None
                 if r is None:
@@ -350,6 +364,11 @@ class GameLink:
                 for m in pack(last, segs):
                     rid, c = self._cmd("scriptevent yt:f " + m)
                     inflight[rid] = time.time()
+                    tl = []
+                    for seg in m.split(";")[1:]:
+                        st0, dat = seg.split(":", 1)
+                        tl.extend(range(int(st0), int(st0) + len(dat) // 8))
+                    cmd_tiles[rid] = np.array(tl, int)
                     await ws.send(c)
 
         pending_cmd = {}
