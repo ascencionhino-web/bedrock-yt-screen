@@ -1,4 +1,4 @@
-"""Codifica un frame RGB 256x144 en 32x18 mosaicos: patrón (10 bits) + color A + color B (15 bits c/u).
+"""Codifica un frame RGB 256x144 en 32x18 mosaicos: patrón (10 bits) + color A + color B (RGB666, 18 bits c/u).
 
 En el juego cada mosaico se dibuja como:  color = A*(1-alfa) + B*alfa,  alfa = patrón del atlas.
 Formato de salida: 8 caracteres base64 por mosaico (2 patrón, 3 A, 3 B), fila por fila.
@@ -43,10 +43,10 @@ class Encoder:
         A = np.where(ok[:, None], A, mean)
         B = np.where(ok[:, None], B, mean)
         idx = np.where(ok, idx, 0)
-        A = np.clip(np.round(A / 255.0 * 31), 0, 31).astype(np.int64)
-        B = np.clip(np.round(B / 255.0 * 31), 0, 31).astype(np.int64)
-        a15 = (A[:, 0] << 10) | (A[:, 1] << 5) | A[:, 2]
-        b15 = (B[:, 0] << 10) | (B[:, 1] << 5) | B[:, 2]
+        A = np.clip(np.round(A / 255.0 * 63), 0, 63).astype(np.int64)
+        B = np.clip(np.round(B / 255.0 * 63), 0, 63).astype(np.int64)
+        a15 = (A[:, 0] << 12) | (A[:, 1] << 6) | A[:, 2]
+        b15 = (B[:, 0] << 12) | (B[:, 1] << 6) | B[:, 2]
         return idx.astype(np.int64), a15, b15
 
     def tile_strings(self, p, a, b):
@@ -57,7 +57,7 @@ class Encoder:
     def recon_tiles(self, p, a, b):
         """Lo que dibuja el juego, por mosaico: (N,64,3)."""
         def rgb(c):
-            return np.stack([(c >> 10) & 31, (c >> 5) & 31, c & 31], 1) / 31.0 * 255
+            return np.stack([(c >> 12) & 63, (c >> 6) & 63, c & 63], 1) / 63.0 * 255
         al = self.cb[p][:, :, None]
         return rgb(a)[:, None, :] * (1 - al) + rgb(b)[:, None, :] * al
 
@@ -75,7 +75,7 @@ class Encoder:
     def decode_preview(self, p, a, b):
         """Reconstruye lo que verá el juego (para pruebas)."""
         def rgb(c):
-            return np.stack([(c >> 10) & 31, (c >> 5) & 31, c & 31], 1) / 31.0 * 255
+            return np.stack([(c >> 12) & 63, (c >> 6) & 63, c & 63], 1) / 63.0 * 255
         al = self.cb[p][:, :, None]
         out = rgb(a)[:, None, :] * (1 - al) + rgb(b)[:, None, :] * al
         r, c = self.rows, self.cols

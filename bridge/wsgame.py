@@ -33,7 +33,7 @@ except ImportError:          # sin cifrado: hay que desactivar "Require Encrypte
     ec = None
 MAX_MSG = 240           # largo de cada /scriptevent (antes 2000; mensajes largos podrían tumbar el mundo)
 MAX_INFLIGHT = 60       # el juego admite 100 comandos esperando respuesta
-ERR_MIN = 10.0          # solo se manda un mosaico si en pantalla se ve distinto (error medio > esto)
+ERR_MIN = 6.0          # solo se manda un mosaico si en pantalla se ve distinto (error medio > esto)
 REFRESH = 6             # mosaicos que se reenvían siempre por frame (corrige si se recreó la pantalla)
 CMD_VERSION = 42        # versión de sintaxis de comandos actual
 
@@ -174,7 +174,7 @@ def pack(frame_no, segs, MAX_MSG=None):
 
 
 class GameLink:
-    def __init__(self, player, port, max_tiles=60, use_crypto=False):
+    def __init__(self, player, port, max_tiles=576, use_crypto=False):
         self.player, self.port, self.max_tiles = player, port, max_tiles
         self.use_crypto = use_crypto
         self.clients = 0
@@ -387,8 +387,8 @@ class GameLink:
             sent = 0
             for f in range(frames):
                 p = np.random.randint(0, 1024, n)
-                a = np.random.randint(0, 32768, n)
-                b = np.random.randint(0, 32768, n)
+                a = np.random.randint(0, 262144, n)
+                b = np.random.randint(0, 262144, n)
                 data = enc._digits(p, a, b)
                 msgs = pack(900000 + f, [(0, data)], maxmsg)
                 print(f"    prueba: frame {f + 1}/{frames}, {n} mosaicos, {len(msgs)} comandos de hasta {maxmsg} letras")

@@ -7,8 +7,8 @@
       "is_summonable": true,
       "properties": {
         "yt:p": { "type": "int", "range": [0, 1023], "default": 0, "client_sync": true },
-        "yt:a": { "type": "int", "range": [0, 32767], "default": 0, "client_sync": true },
-        "yt:b": { "type": "int", "range": [0, 32767], "default": 0, "client_sync": true },
+        "yt:a": { "type": "int", "range": [0, 262143], "default": 0, "client_sync": true },
+        "yt:b": { "type": "int", "range": [0, 262143], "default": 0, "client_sync": true },
         "yt:r": { "type": "int", "range": [0, 1], "default": 0, "client_sync": true },
         "yt:m": { "type": "int", "range": [0, 1], "default": 0, "client_sync": true }
       }
