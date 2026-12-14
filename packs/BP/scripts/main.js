@@ -1,8 +1,8 @@
 // Mundo local / Realm: el puente se conecta con /connect y manda los frames como
 //   /scriptevent yt:f <frame>;<inicio>:<datos>;<inicio>:<datos>...
 // Comandos: /scriptevent yt:crear | yt:quitar | yt:espejo | yt:invertir | yt:info
-// Video: en el chat  !yt <link>   o   !yt stop   (lo lee el puente)
-import { system } from "@minecraft/server";
+// Video: /scriptevent yt:play <link>   ·   /scriptevent yt:stop   (el puente lo lee como etiqueta)
+import { system, world } from "@minecraft/server";
 import { applyTiles, commonCommand, hasScreen, say, stats, statsText } from "./core.js";
 
 let lastFrame = -1;
@@ -27,5 +27,17 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
   }
   if (commonCommand(ev)) return;
   if (ev.id === "yt:info") say(statsText());
-  else if (ev.id === "yt:play") say("En mundo local escribe en el chat:  !yt <link>  (con el puente conectado por /connect)");
+  else if (ev.id === "yt:play" || ev.id === "yt:stop") {
+    // El puente lee esta etiqueta con /tag @a list (es el único canal de vuelta por /connect).
+    const p = ev.sourceEntity?.typeId === "minecraft:player" ? ev.sourceEntity : world.getAllPlayers()[0];
+    if (!p) return;
+    for (const t of p.getTags()) if (t.startsWith("ytq_")) p.removeTag(t);
+    if (ev.id === "yt:stop") { p.addTag("ytq_stop"); return; }
+    const url = (ev.message ?? "").trim();
+    if (!url) { say("Uso: /scriptevent yt:play <link>"); return; }
+    let hex = "";
+    for (let i = 0; i < url.length; i++) hex += (url.charCodeAt(i) & 0xff).toString(16).padStart(2, "0");
+    p.addTag("ytq_" + hex);
+    say("Pedido enviado al puente...");
+  }
 }, { namespaces: ["yt"] });

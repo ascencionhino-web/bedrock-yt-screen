@@ -12,6 +12,7 @@ import json
 import os
 import struct
 import time
+import re
 import traceback
 import uuid
 
@@ -219,11 +220,44 @@ class GameLink:
             inflight[rid] = time.time()
             await ws.send(m)
 
-        await ws.send(json.dumps({
-            "header": {"version": 1, "requestId": str(uuid.uuid4()), "messagePurpose": "subscribe",
-                       "messageType": "commandRequest"},
-            "body": {"eventName": "PlayerMessage"}}))
-        await say("Puente conectado. Escribe en el chat:  !yt <link>   ·   !yt on   ·   !yt stop")
+        # --- Diagnóstico: un mensaje a la vez, para ver cuál no le gusta al juego ---
+        def cmd_v(line, ver):
+            rid = str(uuid.uuid4())
+            return json.dumps({
+                "header": {"version": 1, "requestId": rid, "messagePurpose": "commandRequest",
+                           "messageType": "commandRequest"},
+                "body": {"version": ver, "commandLine": line, "origin": {"type": "player"}}})
+
+        async def step(name, payload):
+            print(f"    paso {name}...")
+            await ws.send(payload)
+            t_end = time.time() + 2.5
+            while True:
+                left = t_end - time.time()
+                if left <= 0:
+                    return
+                try:
+                    raw = await asyncio.wait_for(ws.recv(), left)
+                    print(f"      respuesta: {raw[:250]}")
+                except asyncio.TimeoutError:
+                    return
+
+        steps = [
+            ("A say v1", cmd_v("say [YT] prueba A", 1)),
+            ("B say v42", cmd_v("say [YT] prueba B", CMD_VERSION)),
+            ("C scriptevent", cmd_v("scriptevent yt:ping hola", CMD_VERSION)),
+            ("D tellraw", self._cmd('tellraw @a {"rawtext":[{"text":"[YT] prueba D"}]}')[1]),
+        ]
+        for name, payload in steps:
+            try:
+                await step(name, payload)
+            except Exception as e:
+                print(f"[!] SE CERRÓ DESPUÉS DEL PASO {name}: {e}")
+                writer.close()
+                self.clients -= 1
+                return
+        print("    todos los pasos OK")
+        await say("Puente conectado. Usa  /scriptevent yt:play <link>   o   /scriptevent yt:stop")
         streaming = [False]      # no se manda nada hasta que el jugador lo pida (prueba la conexión sola)
 
         async def reader_task():
@@ -239,6 +273,9 @@ class GameLink:
                     print("    juego:", raw[:300])
                 if h.get("messagePurpose") == "commandResponse":
                     inflight.pop(h.get("requestId"), None)
+                    if pending_cmd.pop(h.get("requestId"), None) == "taglist":
+                        await handle_tags(msg.get("body", {}).get("statusMessage", "") or "")
+                        continue
                     st = msg.get("body", {}).get("statusCode", 0)
                     if st and st < 0:
                         print("[!] comando falló:", msg.get("body", {}).get("statusMessage"))
@@ -271,7 +308,7 @@ class GameLink:
                 for k, t in list(inflight.items()):
                     if now - t > 5:
                         inflight.pop(k, None)
-                ok = streaming[0] and len(inflight) < MAX_INFLIGHT - 10
+                ok = len(inflight) < MAX_INFLIGHT - 10
                 r = self.player.get_img(last) if ok else None
                 if r is None:
                     await asyncio.sleep(0.005)
@@ -299,7 +336,39 @@ class GameLink:
                     inflight[rid] = time.time()
                     await ws.send(c)
 
-        tasks = [asyncio.create_task(reader_task()), asyncio.create_task(sender_task())]
+        pending_cmd = {}
+
+        async def poll_task():
+            # El juego no deja suscribirse al chat por /connect, así que el addon deja el pedido
+            # como etiqueta del jugador (ytq_<hex>) y aquí la leemos con /tag @a list.
+            while True:
+                await asyncio.sleep(1.0)
+                rid, c = self._cmd("tag @a list")
+                pending_cmd[rid] = "taglist"
+                inflight[rid] = time.time()
+                await ws.send(c)
+
+        async def handle_tags(text):
+            for tok in set(re.findall(r"ytq_(?:stop|[0-9a-f]+)", text)):
+                rid, c = self._cmd(f"tag @a remove {tok}")
+                inflight[rid] = time.time()
+                await ws.send(c)
+                val = tok[4:]
+                if val == "stop":
+                    self.player.stop()
+                    await say("Detenido.")
+                    continue
+                try:
+                    url = bytes.fromhex(val).decode()
+                except Exception:
+                    continue
+                print("[>] pedido desde el juego:", url)
+                self.player.play(url)
+                await say("Cargando video...")
+
+        self.handle_tags, self.pending_cmd = handle_tags, pending_cmd
+        tasks = [asyncio.create_task(reader_task()), asyncio.create_task(sender_task()),
+                 asyncio.create_task(poll_task())]
         try:
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
             for t in done:

@@ -18,7 +18,7 @@ Dos modos, mismo puente (`yt-puente.exe`) y mismo resource pack:
 3. Abre `yt-puente.exe` en tu PC (Windows te pedirá permiso de firewall: acéptalo).
 4. En el juego: `/scriptevent yt:crear` (la pantalla sale 10 bloques frente a ti).
 5. `/connect 127.0.0.1:3000` (desde el cel u otra consola en tu WiFi: `/connect IP_DE_TU_PC:3000`).
-6. En el chat: `!yt <link de YouTube>`   ·   `!yt stop`
+6. `/scriptevent yt:play <link de YouTube>`   ·   `/scriptevent yt:stop`  (o pega el link en la consola del puente)
 Los amigos que estén en el mundo ven la pantalla sin instalar nada (el pack se descarga al entrar).
 El audio suena en la PC del puente.
 
