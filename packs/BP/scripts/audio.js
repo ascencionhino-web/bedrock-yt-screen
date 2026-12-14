@@ -43,7 +43,7 @@ let instN = new Array(NN).fill(null);
 let lastN = new Int16Array(NN).fill(-1);
 function noteSound(i) { return i < 91 ? `yt.m${i}` : `yt.h${i - 91}`; }
 function handleNotes(m) {
-  if (inst.length) { for (const s of inst) { try { s?.setVolume(0); } catch { } } last.fill(-1); }
+  if (inst.length) stopAll();           // al cambiar de modo se borran los del otro modo (si solo se callaban, seguían ocupando lugares)
   const loc = JSON.parse(prop("yt:aloc", "null") ?? "null");
   if (!loc) return;
   let dim = null;
@@ -112,7 +112,7 @@ export function handleAudio(m) {
     handleNotes(m);
     return;
   }
-  if (instN.some(Boolean)) { for (const s of instN) { try { s?.setVolume(0); } catch { } } lastN.fill(-1); }
+  if (instN.some(Boolean)) stopNotes();
   if (!inst.length && !start()) return;
   if (m.length < NUSE * 3) return;
   lastMsg = Date.now();
