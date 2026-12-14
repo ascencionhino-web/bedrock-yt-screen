@@ -1,0 +1,11 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.yt_tile.rot": {
+      "loop": true,
+      "bones": {
+        "root": { "rotation": [ 0, "q.property('yt:r') * 90", 0 ] }
+      }
+    }
+  }
+}

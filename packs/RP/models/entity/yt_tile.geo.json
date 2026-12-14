@@ -1,0 +1,29 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": { "identifier": "geometry.yt_tile_base", "texture_width": 16, "texture_height": 16,
+        "visible_bounds_width": 2, "visible_bounds_height": 2, "visible_bounds_offset": [0, 0.5, 0] },
+      "bones": [ { "name": "root", "pivot": [0, 0, 0], "cubes": [
+        { "origin": [-4, 0, 0], "size": [8, 8, 0], "uv": {
+          "north": { "uv": [0, 0], "uv_size": [16, 16] },
+          "south": { "uv": [0, 0], "uv_size": [16, 16] } } } ] } ]
+    },
+    {
+      "description": { "identifier": "geometry.yt_tile_top", "texture_width": 256, "texture_height": 256,
+        "visible_bounds_width": 2, "visible_bounds_height": 2, "visible_bounds_offset": [0, 0.5, 0] },
+      "bones": [ { "name": "root", "pivot": [0, 0, 0], "cubes": [
+        { "origin": [-4, 0, -0.1], "size": [8, 8, 0.2], "uv": {
+          "north": { "uv": [0, 0], "uv_size": [8, 8] },
+          "south": { "uv": [8, 0], "uv_size": [-8, 8] } } } ] } ]
+    },
+    {
+      "description": { "identifier": "geometry.yt_tile_top_m", "texture_width": 256, "texture_height": 256,
+        "visible_bounds_width": 2, "visible_bounds_height": 2, "visible_bounds_offset": [0, 0.5, 0] },
+      "bones": [ { "name": "root", "pivot": [0, 0, 0], "cubes": [
+        { "origin": [-4, 0, -0.1], "size": [8, 8, 0.2], "uv": {
+          "north": { "uv": [8, 0], "uv_size": [-8, 8] },
+          "south": { "uv": [0, 0], "uv_size": [8, 8] } } } ] } ]
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+"""yt-puente: lee YouTube (videos o directos) y se lo sirve al addon de Bedrock por HTTP.
+
+Uso:  yt-puente.exe [--puerto 8787] [--fps 15] [--sin-audio]
+Luego en la consola puedes pegar un link de YouTube, o usar /scriptevent yt:play <link> en el juego.
+
+Archivos que deben estar junto al exe: ffmpeg.exe, yt-dlp.exe, deno.exe (y ffplay.exe para el audio).
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs, unquote
+
+import numpy as np
+
+from encoder import Encoder
+
+W, H = 256, 144
+
+
+def base_dir():
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def data_file(name):
+    for d in (getattr(sys, "_MEIPASS", None), base_dir()):
+        if d and os.path.exists(os.path.join(d, name)):
+            return os.path.join(d, name)
+    raise FileNotFoundError(name)
+
+
+def tool(name):
+    exe = name + (".exe" if os.name == "nt" else "")
+    local = os.path.join(base_dir(), exe)
+    if os.path.exists(local):
+        return local
+    found = shutil.which(name)
+    if not found:
+        print(f"[!] No encuentro {exe}. Ponlo junto a yt-puente.exe")
+    return found
+
+
+NOWIN = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+
+
+class Player:
+    def __init__(self, enc, fps, audio):
+        self.enc, self.fps, self.audio = enc, fps, audio
+        self.lock = threading.Lock()
+        self.frame_no = 0
+        self.frame = enc.encode(np.zeros((H, W, 3), np.uint8))
+        self.procs = []
+        self.gen = 0
+        self.status = "detenido"
+
+    def stop(self):
+        self.gen += 1
+        for p in self.procs:
+            try:
+                p.kill()
+            except Exception:
+                pass
+        self.procs = []
+        self.status = "detenido"
+
+    def play(self, url):
+        self.stop()
+        gen = self.gen
+        threading.Thread(target=self._run, args=(url, gen), daemon=True).start()
+
+    def _resolve(self, url):
+        ytdlp = tool("yt-dlp")
+        fmt = "best[height<=480][vcodec!=none][acodec!=none]/bv*[height<=480]+ba/best"
+        out = subprocess.run([ytdlp, "-f", fmt, "-g", "--no-playlist", "--no-warnings", url],
+                             capture_output=True, text=True, creationflags=NOWIN, timeout=90)
+        lines = [l.strip() for l in out.stdout.splitlines() if l.strip()]
+        if not lines:
+            raise RuntimeError(out.stderr.strip()[-400:] or "yt-dlp no devolvió nada")
+        video = lines[0]
+        audio = lines[1] if len(lines) > 1 else lines[0]
+        return video, audio
+
+    def _run(self, url, gen):
+        try:
+            self.status = "buscando video..."
+            print(f"[>] {url}")
+            if os.path.exists(url):
+                video = audio = url
+            else:
+                video, audio = self._resolve(url)
+            if gen != self.gen:
+                return
+            vf = (f"scale={W}:{H}:force_original_aspect_ratio=decrease,"
+                  f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,fps={self.fps}")
+            cmd = [tool("ffmpeg"), "-loglevel", "error", "-re", "-i", video, "-an", "-vf", vf,
+                   "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+            vp = subprocess.Popen(cmd, stdout=subprocess.PIPE, creationflags=NOWIN)
+            self.procs.append(vp)
+            ffplay = tool("ffplay") if self.audio else None
+            if ffplay:
+                ap = subprocess.Popen([ffplay, "-nodisp", "-autoexit", "-loglevel", "quiet", "-vn", "-i", audio],
+                                      creationflags=NOWIN)
+                self.procs.append(ap)
+            self.status = "reproduciendo"
+            size = W * H * 3
+            n = 0
+            t0 = time.time()
+            while gen == self.gen:
+                buf = vp.stdout.read(size)
+                if not buf or len(buf) < size:
+                    break
+                img = np.frombuffer(buf, np.uint8).reshape(H, W, 3)
+                s = self.enc.encode(img)
+                with self.lock:
+                    self.frame_no += 1
+                    self.frame = s
+                n += 1
+                if n % (self.fps * 10) == 0:
+                    print(f"    {n} frames, {n / (time.time() - t0):.1f} fps")
+            if gen == self.gen:
+                self.status = "terminado"
+                print("[=] terminó")
+        except Exception as e:
+            self.status = f"error: {e}"
+            print(f"[!] {e}")
+
+    def get(self, last):
+        with self.lock:
+            if self.frame_no == last:
+                return None
+            return self.frame_no, self.frame
+
+
+def make_handler(player):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, body, code=200):
+            b = body.encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+
+        def do_GET(self):
+            u = urlparse(self.path)
+            q = parse_qs(u.query)
+            if u.path == "/frame":
+                last = int(q.get("last", ["-1"])[0])
+                r = player.get(last)
+                self._send("0" if r is None else f"{r[0]}\n{r[1]}")
+            elif u.path == "/play":
+                player.play(unquote(q.get("url", [""])[0]))
+                self._send("ok")
+            elif u.path == "/stop":
+                player.stop()
+                self._send("ok")
+            elif u.path == "/status":
+                self._send(player.status)
+            else:
+                self._send("yt-puente", 404)
+
+        def do_POST(self):
+            u = urlparse(self.path)
+            n = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(n).decode(errors="ignore").strip()
+            if u.path == "/play" and body:
+                player.play(body)
+                self._send("ok")
+            else:
+                self._send("?", 400)
+    return Handler
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--puerto", type=int, default=8787)
+    ap.add_argument("--fps", type=int, default=15)
+    ap.add_argument("--sin-audio", action="store_true")
+    ap.add_argument("--host", default="127.0.0.1")
+    a = ap.parse_args()
+
+    os.environ["PATH"] = base_dir() + os.pathsep + os.environ.get("PATH", "")   # deno para yt-dlp
+    enc = Encoder(np.load(data_file("codebook.npy")))
+    player = Player(enc, a.fps, not a.sin_audio)
+    srv = ThreadingHTTPServer((a.host, a.puerto), make_handler(player))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    print(f"yt-puente listo en http://{a.host}:{a.puerto}  ({a.fps} fps)")
+    print("Pega un link de YouTube y Enter.  'stop' para parar, 'salir' para cerrar.")
+    try:
+        while True:
+            line = input("> ").strip()
+            if not line:
+                continue
+            if line in ("salir", "exit", "q"):
+                break
+            if line == "stop":
+                player.stop()
+            else:
+                player.play(line)
+    except EOFError:            # sin consola: seguir sirviendo
+        try:
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            pass
+    except KeyboardInterrupt:
+        pass
+    player.stop()
+
+
+if __name__ == "__main__":
+    main()

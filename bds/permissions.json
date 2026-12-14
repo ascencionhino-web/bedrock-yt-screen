@@ -1,0 +1,11 @@
+{
+  "allowed_modules": [
+    "@minecraft/server-gametest",
+    "@minecraft/common",
+    "@minecraft/server-ui",
+    "@minecraft/server",
+    "@minecraft/server-net",
+    "@minecraft/server-admin",
+    "@minecraft/server-editor"
+  ]
+}
