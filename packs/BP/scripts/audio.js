@@ -37,10 +37,45 @@ function stopAll() {
   last.fill(-1);
 }
 
+// ---- modo notas (prueba): 91 notas fijas yt.mN + 6 ruidos de agudos yt.hN; mensaje de 97 caracteres ----
+const NN = 97;
+let instN = new Array(NN).fill(null);
+let lastN = new Int16Array(NN).fill(-1);
+function noteSound(i) { return i < 91 ? `yt.m${i}` : `yt.h${i - 91}`; }
+function handleNotes(m) {
+  if (inst.length) { for (const s of inst) { try { s?.setVolume(0); } catch { } } last.fill(-1); }
+  const loc = JSON.parse(prop("yt:aloc", "null") ?? "null");
+  if (!loc) return;
+  let dim = null;
+  for (let i = 0; i < NN; i++) {
+    const q = LUT[m.charCodeAt(i)];
+    if (q === lastN[i]) continue;
+    let s = instN[i];
+    if (!s) {
+      if (q === 0) { lastN[i] = 0; continue; }
+      try {
+        dim = dim ?? world.getDimension(loc.d);
+        s = instN[i] = dim.playSound(noteSound(i), { x: loc.x, y: loc.y, z: loc.z },
+          { volume: VOL[q], pitch: 1, loopCount: -1, isBroadcast: true });
+        lastN[i] = q;
+        continue;
+      } catch { continue; }
+    }
+    try { s.setVolume(VOL[q]); lastN[i] = q; } catch { }
+  }
+}
+function stopNotes() {
+  for (const s of instN) { try { s?.setVolume(0); } catch { } try { s?.stop?.(); } catch { } }
+  instN = new Array(NN).fill(null);
+  lastN.fill(-1);
+}
+
 let muted = false;
 function muteAll() {
   for (const s of inst) { try { s?.setVolume(0); } catch { } }
+  for (const s of instN) { try { s?.setVolume(0); } catch { } }
   last.fill(-1);
+  lastN.fill(-1);
   muted = true;
 }
 
@@ -71,6 +106,13 @@ function start() {
 
 export function handleAudio(m) {
   if (disabled) return;
+  if (m.length === NN) {                 // modo notas
+    lastMsg = Date.now();
+    muted = false;
+    handleNotes(m);
+    return;
+  }
+  if (instN.some(Boolean)) { for (const s of instN) { try { s?.setVolume(0); } catch { } } lastN.fill(-1); }
   if (!inst.length && !start()) return;
   if (m.length < NUSE * 3) return;
   lastMsg = Date.now();
@@ -87,11 +129,11 @@ export function handleAudio(m) {
   }
 }
 
-export function resetAudio() { stopAll(); disabled = false; }
+export function resetAudio() { stopAll(); stopNotes(); disabled = false; }
 
 // si deja de llegar audio (se cortó el puente), silencio
 system.runInterval(() => {
   // solo se callan: se reusan los mismos sonidos al volver el audio (si se borraban y se creaban
   // otros, los viejos podían quedarse ocupando lugares y tras varios minutos ya no sonaba nada)
-  if (inst.length && !muted && Date.now() - lastMsg > 1500) muteAll();
+  if ((inst.length || instN.some(Boolean)) && !muted && Date.now() - lastMsg > 1500) muteAll();
 }, 20);

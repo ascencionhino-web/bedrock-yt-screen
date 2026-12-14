@@ -404,6 +404,8 @@ def main():
     ap.add_argument("--max-mosaicos", type=int, default=576,
                     help="mundo local: máximo de mosaicos que cambian por frame (baja si el juego se traba)")
     ap.add_argument("--audio-pc", action="store_true", help="también sonar el audio en esta PC")
+    ap.add_argument("--modo-audio", choices=["notas", "tonos"], default="notas",
+                    help="notas = prueba con notas fijas (por defecto); tonos = como antes")
     ap.add_argument("--retraso-audio", type=float, default=0.2, help="segundos que se atrasa el audio para ir con la imagen")
     ap.add_argument("--host", default="127.0.0.1", help="HTTP para BDS")
     ap.add_argument("--ws-puerto", type=int, default=3000, help="/connect para mundo local o Realm")
@@ -415,6 +417,8 @@ def main():
     os.environ["PATH"] = base_dir() + os.pathsep + os.environ.get("PATH", "")   # deno para yt-dlp
     enc = Encoder(np.load(data_file("codebook.npy")))
     player = Player(enc, a.fps, a.audio_pc)
+    audiomod.MODE = a.modo_audio
+    player.aframe = audiomod.silence()
     player.audio_delay = a.retraso_audio
     srv = ThreadingHTTPServer((a.host, a.puerto), make_handler(player))
     threading.Thread(target=srv.serve_forever, daemon=True).start()

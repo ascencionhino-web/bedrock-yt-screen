@@ -22,6 +22,11 @@ BASS_GAIN = 1.5          # ajuste elegido en el juego: Graves 150
 TREBLE_GAIN = 3.0        # Agudos 300 (sin efecto con 15 bandas)
 VOICE_GAIN = 4.0         # Voz 400
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
+MODE = "notas"           # "notas" (prueba: 91 notas fijas, suenan las 20 más fuertes + 6 ruidos) o "tonos"
+NOTE_MIDI = np.arange(28, 119)                    # 91 notas, 41 Hz a 7.4 kHz (igual que tools/make_sounds.py)
+NOTE_F = 440.0 * 2 ** ((NOTE_MIDI - 69) / 12)
+NOTES_MAX = 20
+NOISE_EDGES = np.geomspace(2500, 7900, 7)         # 6 ruidos de agudos
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 CENTERS = F_LO * (F_HI / F_LO) ** (np.arange(NB) / (NB - 1))
@@ -44,8 +49,38 @@ class Analyzer:
         self.ref = 1e-3
         self.peak_long = 1e-3
 
+    def _frame_notes(self, pcm):
+        self.buf = np.concatenate([self.buf[len(pcm):], pcm])
+        spec = np.abs(np.fft.rfft(self.buf * self.win)) ** 2
+        if not hasattr(self, "nbins"):
+            fr = self.freqs
+            self.nbins = []
+            for f in NOTE_F:
+                m = np.where((fr >= f * 2 ** (-1 / 24)) & (fr < f * 2 ** (1 / 24)))[0]
+                if len(m) == 0:
+                    m = np.array([int(np.argmin(np.abs(fr - f)))])
+                self.nbins.append(m)
+            self.hbins = [np.where((fr >= l) & (fr < h))[0] for l, h in zip(NOISE_EDGES[:-1], NOISE_EDGES[1:])]
+        ngain = np.where(NOTE_F < 280, BASS_GAIN, np.where(NOTE_F <= 1500, VOICE_GAIN, 1.0))   # ajustes en vivo
+        amp = np.array([np.sqrt(spec[m].sum()) for m in self.nbins]) * ngain
+        keep = np.argsort(amp)[-NOTES_MAX:]               # solo suenan las 20 notas más fuertes
+        notes = np.zeros_like(amp)
+        notes[keep] = amp[keep]
+        hiss = np.array([np.sqrt(spec[m].sum()) for m in self.hbins]) * NOISE_GAIN
+        top = max(notes.max(), hiss.max())
+        self.peak_long = max(top, self.peak_long * 0.9995)
+        self.ref = max(top, self.ref * AGC_RELEASE, self.peak_long * AGC_FLOOR, 1e-4)
+
+        def q_vol(x):
+            db = 20 * np.log10(x / self.ref + 1e-9) * COMPRESS
+            return np.where(db < -DB_RANGE, 0, np.clip(np.round((db + DB_RANGE) / DB_RANGE * 63), 1, 63)).astype(int)
+        qv = np.concatenate([q_vol(notes), q_vol(hiss)])
+        return "".join(B64[v] for v in qv)                 # 97 caracteres
+
     def frame(self, pcm):
-        """pcm: HOP muestras float32 [-1,1]. Devuelve la cadena de 72 caracteres."""
+        """pcm: HOP muestras float32 [-1,1]. Devuelve la cadena de 72 caracteres (97 en modo notas)."""
+        if MODE == "notas":
+            return self._frame_notes(pcm)
         self.buf = np.concatenate([self.buf[len(pcm):], pcm])
         spec = np.abs(np.fft.rfft(self.buf * self.win)) ** 2
         sine, noise, pitch = np.zeros(NB), np.zeros(NB), np.ones(NB)
@@ -93,7 +128,7 @@ class Analyzer:
 
 
 def silence():
-    return "A" * (NB * 3)
+    return "A" * (len(NOTE_F) + len(NOISE_EDGES) - 1 if MODE == "notas" else NB * 3)
 
 
 def decode(s):
