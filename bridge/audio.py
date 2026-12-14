@@ -14,10 +14,10 @@ NFFT = 2048
 NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
-NOISE_GAIN = 1.0         # 1 = como la versión 2; menos = menos 'shhh'
-BASS_GAIN = 1.0
-TREBLE_GAIN = 1.0
-VOICE_GAIN = 1.0         # 1 = como la versión 2; se cambia desde Ajustes de audio
+NOISE_GAIN = 1.0         # ajuste elegido en el juego: Shhh 100
+BASS_GAIN = 1.5          # ajuste elegido en el juego: Graves 150
+TREBLE_GAIN = 3.0        # Agudos 300 (sin efecto con 15 bandas)
+VOICE_GAIN = 4.0         # Voz 400
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 

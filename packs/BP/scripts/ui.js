@@ -95,7 +95,6 @@ export function installUI(handle) {
       .button("Efecto CRT (encender/apagar)")
       .button("Voltear cuadritos (espejo)")
       .button("Invertir imagen")
-      .button("Ajustes de audio")
       .show(player);
     if (r.canceled) return;
     if (r.selection === 0) await connectForm(player);
@@ -104,7 +103,6 @@ export function installUI(handle) {
     else if (r.selection === 3) run(player, "yt:crt");
     else if (r.selection === 4) run(player, "yt:espejo");
     else if (r.selection === 5) run(player, "yt:invertir");
-    else if (r.selection === 6) await soundForm(player);
   }
 
   // Menú del objeto Control: solo poner y quitar la pantalla

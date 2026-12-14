@@ -18,7 +18,7 @@ for (let q = 0; q < 64; q++) {
 let NUSE = 15, loadedBands = false;
 function loadBands() {
   if (loadedBands) return;
-  try { NUSE = Math.min(24, Math.max(15, Number(world.getDynamicProperty("yt:bandas") ?? 15))); loadedBands = true; } catch { }
+  NUSE = 15; loadedBands = true;        // fijo: versión 2 (26 sonidos)
 }
 export function getBands() { loadBands(); return NUSE; }
 export function setBands(n) {

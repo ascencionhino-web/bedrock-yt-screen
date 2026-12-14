@@ -35,7 +35,8 @@ def main():
         if i >= NUSE:
             break
         f = round(fc)                            # entero -> ciclos exactos en 1 s -> loop sin clic
-        s = np.sin(2 * np.pi * f * t1) * (0.25 * np.sqrt(2))     # RMS 0.25
+        # cada tono arranca en otro punto de su onda: así los picos no coinciden y no satura
+        s = np.sin(2 * np.pi * f * t1 + rng.uniform(0, 2 * np.pi)) * (0.25 * np.sqrt(2))     # RMS 0.25
         write_ogg(os.path.join(out, f"s{i}.ogg"), s)
         n = 2 * SR                               # ruido de 2 s filtrado por FFT (periódico -> loop sin clic)
         spec = np.fft.rfft(rng.standard_normal(n))
