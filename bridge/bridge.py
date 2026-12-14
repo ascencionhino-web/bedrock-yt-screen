@@ -1,6 +1,6 @@
 """yt-puente: lee YouTube (videos o directos) y se lo sirve al addon de Bedrock por HTTP.
 
-Uso:  yt-puente.exe [--fps 15] [--sin-audio] [--ws-puerto 3000] [--puerto 8787]
+Uso:  yt-puente.exe [--fps 8] [--audio-pc] [--retraso-audio 0.2] [--max-mosaicos 576] [--ws-puerto 3000]
 Mundo local/Realm: /connect 127.0.0.1:3000 y luego "!yt <link>" en el chat.
 BDS: /scriptevent yt:play <link>.  También puedes pegar el link en esta consola.
 
@@ -20,6 +20,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 import numpy as np
 
 from encoder import Encoder
+import audio as audiomod
 from wsgame import GameLink
 
 W, H = 256, 144
@@ -64,6 +65,9 @@ class Player:
         self.frame_no = 0
         self.frame = enc.encode(np.zeros((H, W, 3), np.uint8))
         self.img = np.zeros((H, W, 3), np.uint8)
+        self.aframe_no, self.aframe = 0, audiomod.silence()
+        self.audio_delay = 0.2
+        self.paused, self.paused_total, self.t_start = False, 0.0, time.time()
         self.procs = []
         self.gen = 0
         self.status = "detenido"
@@ -189,6 +193,20 @@ class Player:
                 audio_in = base + ["-f", "ba/best", url]
             if gen != self.gen:
                 return
+            # audio para el juego: PCM mono 16 kHz -> análisis por bandas (audio.py)
+            if audio_in:
+                ya2 = subprocess.Popen(audio_in, stdout=subprocess.PIPE, creationflags=NOWIN)
+                self.procs.append(ya2)
+                fa = subprocess.Popen([tool("ffmpeg"), "-loglevel", "error", "-i", "pipe:0", "-vn", "-ac", "1",
+                                       "-ar", str(audiomod.SR), "-f", "f32le", "-"],
+                                      stdin=ya2.stdout, stdout=subprocess.PIPE, creationflags=NOWIN)
+                ya2.stdout.close()
+            else:
+                fa = subprocess.Popen([tool("ffmpeg"), "-loglevel", "error"] + ss + ["-i", audio, "-vn", "-ac", "1",
+                                       "-ar", str(audiomod.SR), "-f", "f32le", "-"],
+                                      stdout=subprocess.PIPE, creationflags=NOWIN)
+            self.procs.append(fa)
+            # audio en la PC (opcional, --audio-pc)
             ffplay = tool("ffplay") if self.audio else None
             if ffplay:
                 if audio_in:
@@ -199,11 +217,13 @@ class Player:
                 else:
                     ap = subprocess.Popen(audio_cmd, creationflags=NOWIN)
                 self.procs.append(ap)
+            self.paused, self.paused_total = False, 0.0
+            self.t_start = time.time()
+            threading.Thread(target=self._audio_loop, args=(fa, gen), daemon=True).start()
             self.status = "reproduciendo"
             size = W * H * 3
             n = 0
-            t0 = time.time()
-            self.paused, self.paused_total = False, 0.0
+            t0 = self.t_start
             while gen == self.gen:
                 # el ritmo lo lleva el puente (así la pausa no hace que luego se adelante)
                 while gen == self.gen and (self.paused or time.time() < t0 + self.paused_total + n / self.fps):
@@ -227,6 +247,35 @@ class Player:
         except Exception as e:
             self.status = f"error: {e}"
             print(f"[!] {e}")
+
+    def _audio_loop(self, fa, gen):
+        an = audiomod.Analyzer()
+        size = audiomod.HOP * 4
+        m = 0
+        try:
+            while gen == self.gen:
+                while gen == self.gen and (self.paused or
+                                           time.time() < self.t_start + self.paused_total + m / 20 + self.audio_delay):
+                    time.sleep(0.003)
+                buf = fa.stdout.read(size)
+                if not buf or len(buf) < size:
+                    break
+                s = an.frame(np.frombuffer(buf, np.float32))
+                with self.lock:
+                    self.aframe_no += 1
+                    self.aframe = s
+                m += 1
+        except Exception as e:
+            print("[!] audio:", e)
+        with self.lock:
+            self.aframe_no += 1
+            self.aframe = audiomod.silence()
+
+    def get_audio(self, last):
+        with self.lock:
+            if self.paused or self.aframe_no == last:
+                return None
+            return self.aframe_no, self.aframe
 
     def get_img(self, last):
         with self.lock:
@@ -299,7 +348,8 @@ def main():
     ap.add_argument("--fps", type=int, default=8)
     ap.add_argument("--max-mosaicos", type=int, default=576,
                     help="mundo local: máximo de mosaicos que cambian por frame (baja si el juego se traba)")
-    ap.add_argument("--sin-audio", action="store_true")
+    ap.add_argument("--audio-pc", action="store_true", help="también sonar el audio en esta PC")
+    ap.add_argument("--retraso-audio", type=float, default=0.2, help="segundos que se atrasa el audio para ir con la imagen")
     ap.add_argument("--host", default="127.0.0.1", help="HTTP para BDS")
     ap.add_argument("--ws-puerto", type=int, default=3000, help="/connect para mundo local o Realm")
     ap.add_argument("--cifrado", action="store_true", help="usar WebSockets cifrados (si activas 'Requerir WebSockets cifrados')")
@@ -307,7 +357,8 @@ def main():
 
     os.environ["PATH"] = base_dir() + os.pathsep + os.environ.get("PATH", "")   # deno para yt-dlp
     enc = Encoder(np.load(data_file("codebook.npy")))
-    player = Player(enc, a.fps, not a.sin_audio)
+    player = Player(enc, a.fps, a.audio_pc)
+    player.audio_delay = a.retraso_audio
     srv = ThreadingHTTPServer((a.host, a.puerto), make_handler(player))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     link = GameLink(player, a.ws_puerto, a.max_mosaicos, a.cifrado)

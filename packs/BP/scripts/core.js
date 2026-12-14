@@ -19,6 +19,8 @@ export const prop = (k, d) => world.getDynamicProperty(k) ?? d;
 const valid = (e) => !!e && (typeof e.isValid === "function" ? e.isValid() : e.isValid);
 export const say = (msg) => world.sendMessage(`§b[YT]§r ${msg}`);
 let onReset = () => { };
+let onScreenMoved = () => { };
+export function setOnScreenMoved(fn) { onScreenMoved = fn; }
 export function setOnReset(fn) { onReset = fn; }
 
 function* buildJob(player) {
@@ -34,6 +36,8 @@ function* buildJob(player) {
   const W = COLS * SIZE;
   const rot = dx !== 0 ? 1 : 0;
   const inv = prop("yt:inv", false), mir = prop("yt:mir", 0);
+  world.setDynamicProperty("yt:aloc", JSON.stringify({ d: dim.id, x: cx, y: by + ROWS * SIZE / 2, z: cz }));
+  onScreenMoved();
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const off = (c + 0.5) * SIZE - W / 2;

@@ -304,8 +304,22 @@ class GameLink:
             enc = self.player.enc
             n = enc.rows * enc.cols
             disp = np.zeros((n, 64, 3), np.float32)      # lo que el juego tiene en pantalla (empieza negro)
-            last, rr = -1, 0
+            last, rr, alast, asil = -1, 0, -1, True
             while True:
+                # audio primero (poco dato, 20 veces por segundo)
+                ra = self.player.get_audio(alast) if len(inflight) < MAX_INFLIGHT - 5 else None
+                if ra:
+                    alast, adata = ra
+                    rid, c = self._cmd("scriptevent yt:a " + adata)
+                    inflight[rid] = time.time()
+                    await ws.send(c)
+                    asil = False
+                elif self.player.paused and not asil:
+                    from audio import silence
+                    rid, c = self._cmd("scriptevent yt:a " + silence())
+                    inflight[rid] = time.time()
+                    await ws.send(c)
+                    asil = True
                 now = time.time()
                 for k, t in list(inflight.items()):
                     if now - t > 5:

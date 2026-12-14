@@ -5,9 +5,13 @@
 import { system, world } from "@minecraft/server";
 import { applyTiles, commonCommand, hasScreen, say, stats, statsText } from "./core.js";
 import { installUI } from "./ui.js";
+import { handleAudio, resetAudio } from "./audio.js";
+import { setOnScreenMoved } from "./core.js";
+setOnScreenMoved(resetAudio);
 
 let lastFrame = -1;
 function handle(ev) {
+  if (ev.id === "yt:a") { handleAudio(ev.message ?? ""); return; }
   if (ev.id === "yt:f") {
     if (!hasScreen()) return;
     const m = ev.message;
