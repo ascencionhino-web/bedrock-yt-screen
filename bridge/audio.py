@@ -14,6 +14,7 @@ NFFT = 2048
 NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
+NOISE_GAIN = 0.3         # -10 dB al ruido de banda
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
@@ -61,7 +62,7 @@ class Analyzer:
             pitch[b] = np.clip(f / CENTERS[b], P_LO, P_HI)
             amp = np.sqrt(e)
             sine[b] = amp * tonal
-            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2))
+            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * NOISE_GAIN   # el ruido tapaba la voz (estática)
         top = max(sine.max(), noise.max())
         self.ref = max(top, self.ref * 0.995, 1e-4)        # control automático de volumen (sube rápido, baja lento)
 

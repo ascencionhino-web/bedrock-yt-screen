@@ -35,7 +35,7 @@ def main():
         if i >= NUSE:
             break
         f = round(fc)                            # entero -> ciclos exactos en 1 s -> loop sin clic
-        s = np.sin(2 * np.pi * f * t1) * (0.25 * np.sqrt(2))     # RMS 0.25
+        s = np.sin(2 * np.pi * f * t1) * 0.95     # casi a tope (antes se oía muy bajo)
         write_ogg(os.path.join(out, f"s{i}.ogg"), s)
         n = 2 * SR                               # ruido de 2 s filtrado por FFT (periódico -> loop sin clic)
         spec = np.fft.rfft(rng.standard_normal(n))
@@ -43,7 +43,7 @@ def main():
         lo, hi = fc / np.sqrt(ratio), fc * np.sqrt(ratio)
         spec[(fr < lo) | (fr >= hi)] = 0
         x = np.fft.irfft(spec, n)
-        x *= 0.25 / (np.sqrt(np.mean(x ** 2)) + 1e-9)
+        x *= 0.3 / (np.sqrt(np.mean(x ** 2)) + 1e-9)
         write_ogg(os.path.join(out, f"n{i}.ogg"), x)
         for kind in ("s", "n"):
             defs[f"yt.{kind}{i}"] = {
