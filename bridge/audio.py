@@ -14,6 +14,7 @@ NFFT = 2048
 NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
+GATE = 32.0              # por debajo de esto, silencio (quitaba el "fondo" robótico en partes quietas)
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
@@ -35,6 +36,8 @@ class Analyzer:
                 idx = np.array([int(np.argmin(np.abs(freqs - fc)))])
             self.bins.append(idx)
         self.ref = 1e-3
+        self.ps = np.zeros(NB)
+        self.pn = np.zeros(NB)
 
     def frame(self, pcm):
         """pcm: HOP muestras float32 [-1,1]. Devuelve la cadena de 72 caracteres."""
@@ -49,7 +52,10 @@ class Analyzer:
             if len(idx) <= 3:
                 tonal = 1.0                          # banda muy angosta: todo es "tono"
             else:
-                tonal = float(np.clip(peak / e, 0, 1)) ** 0.5
+                # más estricto: solo es "tono" si el pico domina de verdad (si no, sonaba a zumbido robótico)
+                tonal = float(np.clip((peak / e - 0.35) / 0.65, 0, 1))
+            if CENTERS[b] > 2500:
+                tonal *= 0.4                         # en agudos casi todo es ruido (s, platillos)
             # frecuencia del pico (interpolación parabólica)
             kk = idx[k]
             if 0 < kk < len(spec) - 1:
@@ -62,12 +68,16 @@ class Analyzer:
             amp = np.sqrt(e)
             sine[b] = amp * tonal
             noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2))
+        # suavizado: sube rápido, baja más lento (evita el "aleteo" a 20 Hz)
+        sine = np.maximum(sine, self.ps * 0.6)
+        noise = np.maximum(noise, self.pn * 0.6)
+        self.ps, self.pn = sine, noise
         top = max(sine.max(), noise.max())
         self.ref = max(top, self.ref * 0.995, 1e-4)        # control automático de volumen (sube rápido, baja lento)
 
         def q_vol(x):
             db = 20 * np.log10(x / self.ref + 1e-9)
-            return np.where(db < -DB_RANGE, 0, np.clip(np.round((db + DB_RANGE) / DB_RANGE * 63), 1, 63)).astype(int)
+            return np.where(db < -GATE, 0, np.clip(np.round((db + DB_RANGE) / DB_RANGE * 63), 1, 63)).astype(int)
 
         qs, qn = q_vol(sine), q_vol(noise)
         qp = np.clip(np.round(np.log(pitch / P_LO) / np.log(P_HI / P_LO) * 63), 0, 63).astype(int)
