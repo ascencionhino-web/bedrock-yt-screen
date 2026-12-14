@@ -9,6 +9,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import os
 import struct
 import time
 import traceback
@@ -17,28 +18,47 @@ import uuid
 import numpy as np
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+WSENCRYPT = "com.microsoft.minecraft.wsencrypt"
+
+try:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms
+    try:
+        from cryptography.hazmat.decrepit.ciphers.modes import CFB8
+    except ImportError:
+        from cryptography.hazmat.primitives.ciphers.modes import CFB8
+except ImportError:          # sin cifrado: hay que desactivar "Require Encrypted WebSockets"
+    ec = None
 MAX_MSG = 2000          # /scriptevent admite 2048 caracteres
-MAX_INFLIGHT = 80       # el juego admite 100 comandos esperando respuesta
+MAX_INFLIGHT = 40       # el juego admite 100 comandos esperando respuesta
 ERR_MIN = 10.0          # solo se manda un mosaico si en pantalla se ve distinto (error medio > esto)
 REFRESH = 6             # mosaicos que se reenvían siempre por frame (corrige si se recreó la pantalla)
 CMD_VERSION = 42        # versión de sintaxis de comandos actual
 
 
 class WsConn:
+    """WebSocket mínimo + el cifrado de Minecraft (ECDH P-384 + AES-256-CFB8)."""
+
     def __init__(self, reader, writer):
         self.r, self.w = reader, writer
+        self.enc = self.dec = None
 
     async def handshake(self):
         req = await self.r.readuntil(b"\r\n\r\n")
-        key = None
+        key, protos = None, ""
         for line in req.decode(errors="ignore").split("\r\n"):
-            if line.lower().startswith("sec-websocket-key:"):
-                key = line.split(":", 1)[1].strip()
+            k, _, v = line.partition(":")
+            if k.strip().lower() == "sec-websocket-key":
+                key = v.strip()
+            elif k.strip().lower() == "sec-websocket-protocol":
+                protos = v
         if not key:
             raise ConnectionError("no es WebSocket")
         acc = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
+        extra = f"Sec-WebSocket-Protocol: {WSENCRYPT}\r\n" if WSENCRYPT in protos else ""
         self.w.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n"
-                      "Connection: Upgrade\r\nSec-WebSocket-Accept: " + acc + "\r\n\r\n").encode())
+                      "Connection: Upgrade\r\nSec-WebSocket-Accept: " + acc + "\r\n" + extra + "\r\n").encode())
         await self.w.drain()
 
     async def recv(self):
@@ -55,13 +75,16 @@ class WsConn:
             if mask:
                 payload = bytes(c ^ mask[i % 4] for i, c in enumerate(payload))
             if op == 0x8:
-                raise ConnectionError("cerrado")
+                code = struct.unpack(">H", payload[:2])[0] if len(payload) >= 2 else 0
+                raise ConnectionError(f"el juego cerró (código {code}) {payload[2:].decode(errors='ignore')}")
             if op == 0x9:
                 self._frame(0xA, payload)
                 continue
             if op in (0x1, 0x2, 0x0):
                 data += payload
                 if b0 & 0x80:
+                    if self.dec:
+                        data = self.dec.update(data)
                     return data.decode(errors="ignore")
 
     def _frame(self, op, payload):
@@ -75,8 +98,37 @@ class WsConn:
         self.w.write(hdr + payload)
 
     async def send(self, text):
-        self._frame(0x1, text.encode())
+        if self.enc:
+            self._frame(0x2, self.enc.update(text.encode()))
+        else:
+            self._frame(0x1, text.encode())
         await self.w.drain()
+
+    async def enable_encryption(self, cmd_builder):
+        """Manda /enableencryption y activa el cifrado con la llave del juego."""
+        if ec is None:
+            return False
+        priv = ec.generate_private_key(ec.SECP384R1())
+        pub = priv.public_key().public_bytes(serialization.Encoding.DER,
+                                             serialization.PublicFormat.SubjectPublicKeyInfo)
+        salt = os.urandom(16)
+        rid, msg = cmd_builder(f'enableencryption "{base64.b64encode(pub).decode()}" "{base64.b64encode(salt).decode()}"')
+        await self.send(msg)
+        while True:
+            m = json.loads(await asyncio.wait_for(self.recv(), 10))
+            if m.get("header", {}).get("requestId") == rid:
+                break
+        client_key = m.get("body", {}).get("publicKey")
+        if not client_key:
+            print("[i] el juego no pidió cifrado:", m.get("body"))
+            return False
+        cpub = serialization.load_der_public_key(base64.b64decode(client_key))
+        secret = priv.exchange(ec.ECDH(), cpub)
+        key = hashlib.sha256(salt + secret).digest()
+        iv = key[:16]
+        self.enc = Cipher(algorithms.AES(key), CFB8(iv)).encryptor()
+        self.dec = Cipher(algorithms.AES(key), CFB8(iv)).decryptor()
+        return True
 
 
 def segments(prev, cur, full):
@@ -116,7 +168,7 @@ def pack(frame_no, segs):
 
 
 class GameLink:
-    def __init__(self, player, port, max_tiles=160):
+    def __init__(self, player, port, max_tiles=60):
         self.player, self.port, self.max_tiles = player, port, max_tiles
         self.clients = 0
 
@@ -137,6 +189,11 @@ class GameLink:
         self.clients += 1
         print("[+] Minecraft conectado por /connect")
         inflight = {}
+        try:
+            if await ws.enable_encryption(self._cmd):
+                print("[+] cifrado activado")
+        except Exception as e:
+            print("[!] no se pudo activar el cifrado:", type(e).__name__, e)
 
         async def say(text):
             raw = json.dumps({"rawtext": [{"text": "§b[YT]§r " + text}]}, ensure_ascii=False)
@@ -148,7 +205,8 @@ class GameLink:
             "header": {"version": 1, "requestId": str(uuid.uuid4()), "messagePurpose": "subscribe",
                        "messageType": "commandRequest"},
             "body": {"eventName": "PlayerMessage"}}))
-        await say("Puente conectado. Escribe en el chat:  !yt <link>   o   !yt stop")
+        await say("Puente conectado. Escribe en el chat:  !yt <link>   ·   !yt on   ·   !yt stop")
+        streaming = [False]      # no se manda nada hasta que el jugador lo pida (prueba la conexión sola)
 
         async def reader_task():
             while True:
@@ -164,9 +222,17 @@ class GameLink:
                     if text.startswith("!yt"):
                         arg = text[3:].strip()
                         if arg in ("stop", "parar"):
+                            streaming[0] = False
                             self.player.stop()
                             await say("Detenido.")
+                        elif arg in ("on", "ver"):
+                            streaming[0] = True
+                            await say("Mandando video a la pantalla.")
+                        elif arg in ("off", "pausa"):
+                            streaming[0] = False
+                            await say("Pantalla en pausa (el video sigue en la PC).")
                         elif arg:
+                            streaming[0] = True
                             self.player.play(arg)
                             await say("Cargando video...")
 
@@ -180,7 +246,8 @@ class GameLink:
                 for k, t in list(inflight.items()):
                     if now - t > 5:
                         inflight.pop(k, None)
-                r = self.player.get_img(last) if len(inflight) < MAX_INFLIGHT - 10 else None
+                ok = streaming[0] and len(inflight) < MAX_INFLIGHT - 10
+                r = self.player.get_img(last) if ok else None
                 if r is None:
                     await asyncio.sleep(0.005)
                     continue

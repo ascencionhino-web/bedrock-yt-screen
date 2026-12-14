@@ -50,7 +50,7 @@ GitHub Actions compila todo en cada push (pestaña **Actions → build → Artif
 | `/scriptevent yt:puente <url>` | si el puente está en otra PC (`http://IP:8787`, abre el puente con `--host 0.0.0.0`) |
 
 También puedes pegar el link directo en la consola de `yt-puente.exe`.
-Opciones del puente: `--fps 12`, `--max-mosaicos 160` (bájalo, p.ej. 80, si el mundo se traba o te saca), `--sin-audio`, `--ws-puerto 3000`, `--puerto 8787`.
+Opciones del puente: `--fps 10`, `--max-mosaicos 60` (súbelo si va fluido, bájalo si el mundo se traba), `--sin-audio`, `--ws-puerto 3000`, `--puerto 8787`.
 
 ## Límites
 - El audio suena en la PC del puente (ffplay), no dentro del juego: Bedrock solo reproduce sonidos que vienen en el pack.

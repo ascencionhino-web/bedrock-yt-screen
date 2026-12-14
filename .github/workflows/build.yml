@@ -20,7 +20,7 @@ jobs:
           python-version: "3.12"
 
       - name: Dependencias
-        run: pip install numpy scikit-learn scikit-image pillow pooch pyinstaller
+        run: pip install numpy cryptography scikit-learn scikit-image pillow pooch pyinstaller
 
       - name: Codebook + atlas (deben salir del mismo run)
         run: python tools/train_codebook.py
@@ -29,7 +29,7 @@ jobs:
         run: python tools/build_packs.py
 
       - name: Compilar yt-puente.exe
-        run: pyinstaller --onefile --console --name yt-puente --paths bridge --add-data "bridge/codebook.npy;." bridge/bridge.py
+        run: pyinstaller --onefile --console --name yt-puente --paths bridge --collect-submodules cryptography --add-data "bridge/codebook.npy;." bridge/bridge.py
 
       - name: Descargar ffmpeg, yt-dlp y deno
         shell: pwsh
