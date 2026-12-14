@@ -46,6 +46,8 @@ function start() {
   try {
     for (let i = 0; i < NUSE; i++) {
       for (const k of ["s", "n"]) {
+        // los 4 graves solo como tono (26 sonidos en vez de 30: deja lugar a los sonidos del juego)
+        if (k === "n" && i < 4) { inst.push(undefined); continue; }
         const s = dim.playSound(`yt.${k}${i}`, pos, { volume: 0.0001, pitch: 1, loopCount: -1, isBroadcast: true });
         if (!s || typeof s.setVolume !== "function") throw new Error("sin SoundInstance");
         inst.push(s);
@@ -63,6 +65,7 @@ function start() {
 export function handleAudio(m) {
   if (disabled) return;
   if (!inst.length && !start()) return;
+  if (m.length < NUSE * 3) return;
   lastMsg = Date.now();
   for (let b = 0; b < NUSE; b++) {
     const o = b * 3;
@@ -71,7 +74,7 @@ export function handleAudio(m) {
     try {
       if (qs !== last[o]) { sIns.setVolume(VOL[qs]); last[o] = qs; }
       if (qp !== last[o + 1] && qs > 0) { sIns.setPitch(PIT[qp]); last[o + 1] = qp; }
-      if (qn !== last[o + 2]) { nIns.setVolume(VOL[qn]); last[o + 2] = qn; }
+      if (nIns && qn !== last[o + 2]) { nIns.setVolume(VOL[qn]); last[o + 2] = qn; }
     } catch { }
   }
 }
