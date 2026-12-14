@@ -7,8 +7,8 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SR = 32000
-NB = 24
-F_LO, F_HI = 70.0, 7000.0
+NB = 16
+F_LO, F_HI = 80.0, 7000.0
 
 
 def centers():
@@ -24,6 +24,8 @@ def write_ogg(path, x):
 
 def main():
     out = os.path.join(ROOT, "packs", "RP", "sounds", "yt")
+    import shutil
+    shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out, exist_ok=True)
     rng = np.random.default_rng(7)
     c = centers()
@@ -42,7 +44,8 @@ def main():
         x = np.fft.irfft(spec, n)
         x *= 0.25 / (np.sqrt(np.mean(x ** 2)) + 1e-9)
         write_ogg(os.path.join(out, f"n{i}.ogg"), x)
-        for kind in ("s", "n"):
+        kinds = "s" if fc < 220 else ("n" if fc > 2600 else "sn")
+        for kind in kinds:
             defs[f"yt.{kind}{i}"] = {
                 "category": "record", "min_distance": 6.0, "max_distance": 48.0,
                 "sounds": [{"name": f"sounds/yt/{kind}{i}", "stream": False, "volume": 1.0,

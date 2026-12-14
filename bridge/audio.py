@@ -11,14 +11,16 @@ import numpy as np
 SR = 16000
 HOP = SR // 20           # 50 ms
 NFFT = 2048
-NB = 24
-F_LO, F_HI = 70.0, 7000.0
+NB = 16
+F_LO, F_HI = 80.0, 7000.0
 DB_RANGE = 48.0
 GATE = 32.0              # por debajo de esto, silencio (quitaba el "fondo" robótico en partes quietas)
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 CENTERS = F_LO * (F_HI / F_LO) ** (np.arange(NB) / (NB - 1))
+# Minecraft solo suena ~32 sonidos a la vez: graves = solo tono, agudos = solo ruido, medios = ambos (25 en total)
+KIND = np.where(CENTERS < 220, "s", np.where(CENTERS > 2600, "n", "sn"))
 # realce de voz: +6 dB entre ~300 y 3500 Hz (las voces se oían bajitas junto a la música), graves -3 dB
 VOICE_GAIN = np.where((CENTERS > 280) & (CENTERS < 3600), 2.0, np.where(CENTERS < 150, 0.7, 1.0))
 _RATIO = (F_HI / F_LO) ** (1 / (NB - 1))
@@ -68,6 +70,10 @@ class Analyzer:
             f = (kk + float(np.clip(d, -0.5, 0.5))) * SR / NFFT
             pitch[b] = np.clip(f / CENTERS[b], P_LO, P_HI)
             amp = np.sqrt(e) * VOICE_GAIN[b]
+            if KIND[b] == "s":
+                tonal = 1.0
+            elif KIND[b] == "n":
+                tonal = 0.0
             sine[b] = amp * tonal
             noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2))
         # suavizado: sube rápido, baja más lento (evita el "aleteo" a 20 Hz)
