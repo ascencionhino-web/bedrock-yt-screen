@@ -14,6 +14,7 @@ NFFT = 2048
 NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
+NOISE_GAIN = 1.0         # 1 = como la versión 2; menos = menos 'shhh'
 VOICE_GAIN = 1.0         # 1 = como la versión 2; se cambia desde Ajustes de audio
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -64,7 +65,7 @@ class Analyzer:
             if 280 <= CENTERS[b] <= 1500:
                 amp *= VOICE_GAIN                    # realce de la voz (barrita "Voz" del juego)
             sine[b] = amp * tonal
-            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2))
+            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * NOISE_GAIN   # barrita "Shhh" del juego
         top = max(sine.max(), noise.max())
         self.ref = max(top, self.ref * 0.995, 1e-4)        # control automático de volumen (sube rápido, baja lento)
 

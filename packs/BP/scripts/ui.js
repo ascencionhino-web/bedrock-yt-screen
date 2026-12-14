@@ -64,15 +64,18 @@ export function installUI(handle) {
       .title("Ajustes de audio")
       .slider("0 = versión 2 (sin robot)   100 = versión 1 (más claro)", 0, 100, { valueStep: 10, defaultValue: Math.round(cur / 10) * 10 })
       .slider("Voz (100 = normal, más = voces más fuertes)", 100, 400, { valueStep: 25, defaultValue: Number(world.getDynamicProperty("yt:voz") ?? 100) })
+      .slider("Shhh (100 = normal, menos = menos shhh)", 0, 100, { valueStep: 10, defaultValue: Number(world.getDynamicProperty("yt:shh") ?? 100) })
       .show(player);
     if (f.canceled) return;
     const v = Number(f.formValues?.[0] ?? 0);
     const voz = Number(f.formValues?.[1] ?? 100);
+    const shh = Number(f.formValues?.[2] ?? 100);
+    world.setDynamicProperty("yt:shh", shh);
     if (15 + Math.round(v * 9 / 100) !== getBands()) setBands(15 + Math.round(v * 9 / 100));
     world.setDynamicProperty("yt:voz", voz);
     for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
-    player.addTag(`ytq_set_v${voz}`);
-    player.sendMessage(`§b[YT]§r Audio en ${v}  (${getBands()} bandas), voz ${voz}`);
+    player.addTag(`ytq_set_v${voz}_r${shh}`);
+    player.sendMessage(`§b[YT]§r Audio en ${v}  (${getBands()} bandas), voz ${voz}, shhh ${shh}`);
   }
 
   // Menú del botón ☰ de la pantalla
