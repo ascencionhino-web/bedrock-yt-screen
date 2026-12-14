@@ -37,6 +37,13 @@ function stopAll() {
   last.fill(-1);
 }
 
+let muted = false;
+function muteAll() {
+  for (const s of inst) { try { s?.setVolume(0); } catch { } }
+  last.fill(-1);
+  muted = true;
+}
+
 function start() {
   loadBands();
   const loc = JSON.parse(prop("yt:aloc", "null") ?? "null");
@@ -67,6 +74,7 @@ export function handleAudio(m) {
   if (!inst.length && !start()) return;
   if (m.length < NUSE * 3) return;
   lastMsg = Date.now();
+  muted = false;
   for (let b = 0; b < NUSE; b++) {
     const o = b * 3;
     const qs = LUT[m.charCodeAt(o)], qp = LUT[m.charCodeAt(o + 1)], qn = LUT[m.charCodeAt(o + 2)];
@@ -83,5 +91,7 @@ export function resetAudio() { stopAll(); disabled = false; }
 
 // si deja de llegar audio (se cortó el puente), silencio
 system.runInterval(() => {
-  if (inst.length && Date.now() - lastMsg > 1500) stopAll();
+  // solo se callan: se reusan los mismos sonidos al volver el audio (si se borraban y se creaban
+  // otros, los viejos podían quedarse ocupando lugares y tras varios minutos ya no sonaba nada)
+  if (inst.length && !muted && Date.now() - lastMsg > 1500) muteAll();
 }, 20);
