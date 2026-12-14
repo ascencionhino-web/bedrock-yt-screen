@@ -95,7 +95,7 @@ export function hasScreen() {
 
 // Los mosaicos que llegan se guardan como "objetivo" y se aplican poco a poco:
 // como mucho BUDGET cambios de propiedad por tick, para no trabar el mundo (sobre todo en cel).
-const BUDGET = 300;
+const BUDGET = 700;
 const target = new Int32Array(N * 3).fill(0);
 const dirty = new Uint8Array(N);
 const queue = [];

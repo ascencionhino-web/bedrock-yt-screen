@@ -348,7 +348,7 @@ def make_handler(player):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--puerto", type=int, default=8787)
-    ap.add_argument("--fps", type=int, default=8)
+    ap.add_argument("--fps", type=int, default=12)
     ap.add_argument("--max-mosaicos", type=int, default=576,
                     help="mundo local: máximo de mosaicos que cambian por frame (baja si el juego se traba)")
     ap.add_argument("--audio-pc", action="store_true", help="también sonar el audio en esta PC")
@@ -356,7 +356,7 @@ def main():
     ap.add_argument("--host", default="127.0.0.1", help="HTTP para BDS")
     ap.add_argument("--ws-puerto", type=int, default=3000, help="/connect para mundo local o Realm")
     ap.add_argument("--denso", action="store_true", help="manda el doble de datos por comando (probar con p8 antes)")
-    ap.add_argument("--en-camino", type=int, default=60, help="comandos esperando respuesta (máx ~95)")
+    ap.add_argument("--en-camino", type=int, default=90, help="comandos esperando respuesta (máx ~95)")
     ap.add_argument("--cifrado", action="store_true", help="usar WebSockets cifrados (si activas 'Requerir WebSockets cifrados')")
     a = ap.parse_args()
 
