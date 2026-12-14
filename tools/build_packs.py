@@ -1,34 +1,58 @@
-"""Empaqueta los packs: .mcaddon (para el cliente) y un zip listo para BDS."""
-import os, zipfile, json, shutil
+"""Empaqueta: .mcaddon para mundo local/Realm y un zip listo para BDS (con server-net)."""
+import os, zipfile, json, copy
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "out")
 os.makedirs(OUT, exist_ok=True)
+BP, RP = os.path.join(ROOT, "packs", "BP"), os.path.join(ROOT, "packs", "RP")
 
-def add_dir(z, src, prefix):
+# UUIDs fijos del BP para BDS (distintos del BP local)
+BDS_UUIDS = ["7c1e0a52-3f4b-4d8e-9a61-0b2f5c7d9e13", "a4d6b8c0-1e2f-4a3b-8c5d-6e7f8091a2b3",
+             "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f"]
+
+def walk(src):
     for base, _, files in os.walk(src):
         for f in files:
             p = os.path.join(base, f)
-            z.write(p, os.path.join(prefix, os.path.relpath(p, src)))
+            yield p, os.path.relpath(p, src).replace("\\", "/")
 
-bp, rp = os.path.join(ROOT, "packs", "BP"), os.path.join(ROOT, "packs", "RP")
-for d in (bp, rp):
-    for base, _, files in os.walk(d):
-        for f in files:
-            if f.endswith(".json"):
-                json.load(open(os.path.join(base, f), encoding="utf-8"))   # valida JSON
+for d in (BP, RP):
+    for p, _ in walk(d):
+        if p.endswith(".json"):
+            json.load(open(p, encoding="utf-8"))   # valida JSON
+
+def add_pack(z, src, prefix, manifest=None):
+    for p, rel in walk(src):
+        if manifest is not None and rel == "manifest.json":
+            z.writestr(f"{prefix}/manifest.json", json.dumps(manifest, indent=2))
+        else:
+            z.write(p, f"{prefix}/{rel}")
+
+bpm = json.load(open(os.path.join(BP, "manifest.json")))
+rpm = json.load(open(os.path.join(RP, "manifest.json")))
+bds = copy.deepcopy(bpm)
+bds["header"]["name"] = "Pantalla YouTube BDS (BP)"
+bds["header"]["description"] = "Pantalla de YouTube para servidor dedicado (BDS)."
+bds["header"]["uuid"] = BDS_UUIDS[0]
+bds["header"]["min_engine_version"] = [1, 26, 40]
+bds["modules"][0]["uuid"] = BDS_UUIDS[1]
+bds["modules"][1]["uuid"] = BDS_UUIDS[2]
+bds["modules"][1]["entry"] = "scripts/main_bds.js"
+bds["dependencies"] = [bpm["dependencies"][0],
+    {"module_name": "@minecraft/server", "version": "2.9.0"},
+    {"module_name": "@minecraft/server-net", "version": "1.0.0-beta"},
+    {"module_name": "@minecraft/server-admin", "version": "1.0.0-beta"}]
 
 with zipfile.ZipFile(os.path.join(OUT, "pantalla-youtube.mcaddon"), "w", zipfile.ZIP_DEFLATED) as z:
-    add_dir(z, bp, "pantalla_youtube_bp")
-    add_dir(z, rp, "pantalla_youtube_rp")
+    add_pack(z, BP, "pantalla_youtube_bp")
+    add_pack(z, RP, "pantalla_youtube_rp")
 
-bpm = json.load(open(os.path.join(bp, "manifest.json")))["header"]
-rpm = json.load(open(os.path.join(rp, "manifest.json")))["header"]
 with zipfile.ZipFile(os.path.join(OUT, "pantalla-youtube-BDS.zip"), "w", zipfile.ZIP_DEFLATED) as z:
-    add_dir(z, bp, "behavior_packs/pantalla_youtube_bp")
-    add_dir(z, rp, "resource_packs/pantalla_youtube_rp")
+    add_pack(z, BP, "behavior_packs/pantalla_youtube_bds_bp", bds)
+    add_pack(z, RP, "resource_packs/pantalla_youtube_rp")
     z.write(os.path.join(ROOT, "bds", "permissions.json"), "config/default/permissions.json")
-    z.writestr("worlds/PON_AQUI_EL_NOMBRE_DE_TU_MUNDO/world_behavior_packs.json",
-               json.dumps([{"pack_id": bpm["uuid"], "version": bpm["version"]}], indent=2))
-    z.writestr("worlds/PON_AQUI_EL_NOMBRE_DE_TU_MUNDO/world_resource_packs.json",
-               json.dumps([{"pack_id": rpm["uuid"], "version": rpm["version"]}], indent=2))
+    w = "worlds/PON_AQUI_EL_NOMBRE_DE_TU_MUNDO/"
+    z.writestr(w + "world_behavior_packs.json",
+               json.dumps([{"pack_id": bds["header"]["uuid"], "version": bds["header"]["version"]}], indent=2))
+    z.writestr(w + "world_resource_packs.json",
+               json.dumps([{"pack_id": rpm["header"]["uuid"], "version": rpm["header"]["version"]}], indent=2))
 print("out/ listo")

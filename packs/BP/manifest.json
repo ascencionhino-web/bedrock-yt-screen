@@ -2,25 +2,53 @@
   "format_version": 2,
   "header": {
     "name": "Pantalla YouTube (BP)",
-    "description": "Pantalla de YouTube en vivo para BDS. Necesita yt-puente.",
+    "description": "Pantalla de YouTube. Mundo local/Realm: /connect al yt-puente.",
     "uuid": "d2f1b9bb-531b-4db8-8d87-7ca6527c8e26",
-    "version": [0, 1, 0],
-    "min_engine_version": [1, 26, 40]
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
   },
   "modules": [
-    { "type": "data", "uuid": "b23828be-6bee-4671-bc4d-bd01eb135207", "version": [0, 1, 0] },
+    {
+      "type": "data",
+      "uuid": "b23828be-6bee-4671-bc4d-bd01eb135207",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
     {
       "type": "script",
       "language": "javascript",
       "uuid": "6e624509-866f-46ca-a5f7-59af540756f0",
       "entry": "scripts/main.js",
-      "version": [0, 1, 0]
+      "version": [
+        0,
+        1,
+        0
+      ]
     }
   ],
   "dependencies": [
-    { "uuid": "12a38ade-f07c-46a9-a3d2-49b0c53f8056", "version": [0, 1, 0] },
-    { "module_name": "@minecraft/server", "version": "2.9.0" },
-    { "module_name": "@minecraft/server-net", "version": "1.0.0-beta" },
-    { "module_name": "@minecraft/server-admin", "version": "1.0.0-beta" }
+    {
+      "uuid": "12a38ade-f07c-46a9-a3d2-49b0c53f8056",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    }
   ]
 }

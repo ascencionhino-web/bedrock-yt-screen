@@ -1,12 +1,26 @@
-# Pantalla de YouTube para Minecraft Bedrock (BDS)
+# Pantalla de YouTube para Minecraft Bedrock
 
-Pantalla de 16x9 bloques que reproduce YouTube (videos y directos) en un servidor dedicado de Bedrock.
+Pantalla de 16x9 bloques que reproduce YouTube (videos y directos) en Bedrock.
 No usa bloques: cada mosaico de 8x8 px es una entidad que muestra un patrón de un atlas y mezcla 2 colores,
 así que se ve como un video de 256x144, no como pixel art.
 
-```
-YouTube ──yt-dlp/ffmpeg──► yt-puente.exe (tu PC) ──HTTP──► addon en BDS ──► todos los jugadores (PC, cel, consola)
-```
+Dos modos, mismo puente (`yt-puente.exe`) y mismo resource pack:
+
+| Modo | Cómo llegan los frames | Necesita |
+|---|---|---|
+| **Mundo local / Realm** | el juego se conecta al puente con `/connect` y recibe `/scriptevent yt:f ...` | trucos, WebSockets activado, "Require Encrypted WebSockets" desactivado |
+| **BDS** | el addon pide los frames por HTTP (`@minecraft/server-net`) | servidor dedicado + Beta APIs |
+
+## Mundo local / Realm (con amigos)
+1. Importa `pantalla-youtube.mcaddon` y actívalo en el mundo (BP + RP). Trucos activados.
+2. En Ajustes → General → **WebSockets**: activa WebSockets y **desactiva "Require Encrypted WebSockets"**.
+   El dueño del mundo también debe tener "Websockets Enabled".
+3. Abre `yt-puente.exe` en tu PC (Windows te pedirá permiso de firewall: acéptalo).
+4. En el juego: `/scriptevent yt:crear` (la pantalla sale 10 bloques frente a ti).
+5. `/connect 127.0.0.1:3000` (desde el cel u otra consola en tu WiFi: `/connect IP_DE_TU_PC:3000`).
+6. En el chat: `!yt <link de YouTube>`   ·   `!yt stop`
+Los amigos que estén en el mundo ven la pantalla sin instalar nada (el pack se descarga al entrar).
+El audio suena en la PC del puente.
 
 ## Descargas
 GitHub Actions compila todo en cada push (pestaña **Actions → build → Artifacts**) y en cada tag `v*` lo sube a **Releases**:
@@ -14,7 +28,7 @@ GitHub Actions compila todo en cada push (pestaña **Actions → build → Artif
 - `pantalla-youtube-BDS.zip`: packs + `permissions.json` con las carpetas de BDS.
 - `pantalla-youtube.mcaddon`: los mismos packs para importarlos en el juego.
 
-## Instalación en BDS (Windows)
+## BDS (servidor dedicado, Windows)
 1. Descomprime `pantalla-youtube-BDS.zip` dentro de la carpeta del servidor.
    Renombra `worlds/PON_AQUI_EL_NOMBRE_DE_TU_MUNDO` al nombre de tu mundo (o copia los 2 json a su carpeta).
 2. `config/default/permissions.json` habilita `@minecraft/server-net` (solo funciona en BDS).
@@ -23,7 +37,7 @@ GitHub Actions compila todo en cada push (pestaña **Actions → build → Artif
 4. En `server.properties`: `texturepack-required=true` para que los jugadores bajen el resource pack.
 5. Abre `yt-puente.exe` (en la misma PC que BDS) y luego el servidor.
 
-## Uso (como operador)
+### Uso en BDS (como operador)
 | Comando | Qué hace |
 |---|---|
 | `/scriptevent yt:crear` | crea la pantalla 10 bloques frente a ti |

@@ -1,7 +1,8 @@
 """yt-puente: lee YouTube (videos o directos) y se lo sirve al addon de Bedrock por HTTP.
 
-Uso:  yt-puente.exe [--puerto 8787] [--fps 15] [--sin-audio]
-Luego en la consola puedes pegar un link de YouTube, o usar /scriptevent yt:play <link> en el juego.
+Uso:  yt-puente.exe [--fps 15] [--sin-audio] [--ws-puerto 3000] [--puerto 8787]
+Mundo local/Realm: /connect 127.0.0.1:3000 y luego "!yt <link>" en el chat.
+BDS: /scriptevent yt:play <link>.  También puedes pegar el link en esta consola.
 
 Archivos que deben estar junto al exe: ffmpeg.exe, yt-dlp.exe, deno.exe (y ffplay.exe para el audio).
 """
@@ -18,6 +19,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 import numpy as np
 
 from encoder import Encoder
+from wsgame import GameLink
 
 W, H = 256, 144
 
@@ -185,7 +187,8 @@ def main():
     ap.add_argument("--puerto", type=int, default=8787)
     ap.add_argument("--fps", type=int, default=15)
     ap.add_argument("--sin-audio", action="store_true")
-    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--host", default="127.0.0.1", help="HTTP para BDS")
+    ap.add_argument("--ws-puerto", type=int, default=3000, help="/connect para mundo local o Realm")
     a = ap.parse_args()
 
     os.environ["PATH"] = base_dir() + os.pathsep + os.environ.get("PATH", "")   # deno para yt-dlp
@@ -193,7 +196,11 @@ def main():
     player = Player(enc, a.fps, not a.sin_audio)
     srv = ThreadingHTTPServer((a.host, a.puerto), make_handler(player))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    print(f"yt-puente listo en http://{a.host}:{a.puerto}  ({a.fps} fps)")
+    threading.Thread(target=GameLink(player, a.ws_puerto).run, daemon=True).start()
+    print(f"yt-puente listo ({a.fps} fps)")
+    print(f"  Mundo local / Realm: en el chat del juego escribe  /connect 127.0.0.1:{a.ws_puerto}")
+    print(f"     (desde otro dispositivo usa la IP de esta PC en vez de 127.0.0.1)")
+    print(f"  BDS: http://{a.host}:{a.puerto}")
     print("Pega un link de YouTube y Enter.  'stop' para parar, 'salir' para cerrar.")
     try:
         while True:
