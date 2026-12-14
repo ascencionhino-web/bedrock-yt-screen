@@ -53,11 +53,17 @@ def band_sos(lo, hi):
         return butter(6, hi, "lp", fs=SR, output="sos")
     return butter(6, [lo, hi], "bp", fs=SR, output="sos")
 
+def sel(freqs, a, b):
+    m = (freqs >= a) & (freqs < b)
+    if not m.any():                                   # franja más angosta que un bin: el bin más cercano
+        m = np.zeros(len(freqs), bool); m[np.argmin(abs(freqs - (a + b) / 2))] = True
+    return m
+
 def feats(F, lo, hi, nf=16):
     S = np.abs(np.fft.rfft(F * WIN, axis=1))
     freqs = np.fft.rfftfreq(G, 1 / SR)
     edges = np.geomspace(max(lo, 40), hi, nf + 1)
-    B = np.stack([S[:, (freqs >= a) & (freqs < b)].mean(1) + 1e-7 for a, b in zip(edges[:-1], edges[1:])], 1)
+    B = np.stack([S[:, sel(freqs, a, b)].mean(1) + 1e-7 for a, b in zip(edges[:-1], edges[1:])], 1)
     L = np.log(B)
     return (L - L.mean(1, keepdims=True)).astype(np.float32)
 
