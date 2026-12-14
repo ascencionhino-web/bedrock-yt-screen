@@ -115,6 +115,11 @@ class Player:
             start = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + int(m.group(3))) if m else 0.0
         self.stop()
         self.url, self.start = url, float(start)
+        if not start:
+            try:
+                self.prefetch(url)
+            except Exception:
+                pass
         self.n = 0
         gen = self.gen
         threading.Thread(target=self._run, args=(url, gen, float(start)), daemon=True).start()
@@ -129,6 +134,19 @@ class Player:
         return True
 
     def _resolve(self, url):
+        c = getattr(self, "_cache", {}).get(url)
+        if c and time.time() - c[0] < 3 * 3600:      # los links de YouTube duran ~6 h
+            return c[1]
+        r = self._resolve_now(url)
+        self._cache = getattr(self, "_cache", {})
+        self._cache[url] = (time.time(), r)
+        return r
+
+    def prefetch(self, url):
+        if not os.path.exists(url):
+            threading.Thread(target=lambda: self._resolve(url), daemon=True).start()
+
+    def _resolve_now(self, url):
         ytdlp = tool("yt-dlp")
         fmt = "best[height<=480][vcodec!=none][acodec!=none]/bv*[height<=480]+ba/best"
         out = subprocess.run([ytdlp, "-f", fmt, "-g", "--no-playlist", "--no-warnings", url],

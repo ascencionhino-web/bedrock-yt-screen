@@ -278,7 +278,8 @@ class GameLink:
                         await handle_tags(msg.get("body", {}).get("statusMessage", "") or "")
                         continue
                     st = msg.get("body", {}).get("statusCode", 0)
-                    if st and st < 0:
+                    if st and st < 0 and "etiqueta" not in str(msg.get("body", {}).get("statusMessage", "")).lower() \
+                            and "tag" not in str(msg.get("body", {}).get("statusMessage", "")).lower():
                         print("[!] comando falló:", msg.get("body", {}).get("statusMessage"))
                 elif h.get("eventName") == "PlayerMessage":
                     text = (msg.get("body", {}).get("message") or "").strip()
