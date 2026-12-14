@@ -1,0 +1,24 @@
+name: diccionario-audio
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/train_audio_dict.py", ".github/workflows/audio_dict.yml"]
+permissions:
+  contents: write
+jobs:
+  entrenar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install numpy scipy scikit-learn
+      - run: python tools/train_audio_dict.py
+      - name: Subir al branch audio-dict
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          mkdir /tmp/d && cp dict/audio_dict.npz /tmp/d/
+          git checkout --orphan audio-dict && git rm -rq --cached . && git clean -fdq -e data
+          cp /tmp/d/audio_dict.npz . && git add audio_dict.npz
+          git commit -qm "diccionario de audio" && git push -f origin audio-dict
