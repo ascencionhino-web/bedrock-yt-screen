@@ -114,6 +114,9 @@ class Player:
             except Exception:
                 pass
         self.procs = []
+        with self.lock:                          # silencio al momento (no se queda el audio anterior)
+            self.aframe_no += 1
+            self.aframe = audiomod.silence()
         self.status = "detenido"
 
     def play(self, url, start=None):
@@ -225,6 +228,7 @@ class Player:
                 self.procs.append(ap)
             self.paused, self.paused_total = False, 0.0
             self.t_start = time.time()
+            self.v_started = threading.Event()
             threading.Thread(target=self._audio_loop, args=(fa, gen), daemon=True).start()
             self.status = "reproduciendo"
             size = W * H * 3
@@ -237,6 +241,10 @@ class Player:
                 buf = vp.stdout.read(size)
                 if not buf or len(buf) < size:
                     break
+                if n == 0:                       # el video arranca cuando de verdad llega el primer cuadro
+                    self.t_start = t0 = time.time()
+                    self.paused_total = 0.0
+                    self.v_started.set()
                 img = np.frombuffer(buf, np.uint8).reshape(H, W, 3)
                 s = self.enc.encode(img)
                 with self.lock:
@@ -259,6 +267,8 @@ class Player:
         size = audiomod.HOP * 4
         m = 0
         try:
+            while gen == self.gen and not self.v_started.wait(0.1):
+                pass                             # espera a que el video arranque (mismo reloj)
             while gen == self.gen:
                 while gen == self.gen and (self.paused or
                                            time.time() < self.t_start + self.paused_total + m / 20 + self.audio_delay):
