@@ -28,12 +28,16 @@ function handle(ev) {
   }
   if (commonCommand(ev)) return;
   if (ev.id === "yt:info") say(statsText());
-  else if (ev.id === "yt:play" || ev.id === "yt:stop") {
+  else if (ev.id === "yt:play" || ev.id === "yt:stop" || ev.id === "yt:pausa" || ev.id === "yt:seguir" || ev.id === "yt:adelantar" || ev.id === "yt:atrasar") {
     // El puente lee esta etiqueta con /tag @a list (es el único canal de vuelta por /connect).
     const p = ev.sourceEntity?.typeId === "minecraft:player" ? ev.sourceEntity : world.getAllPlayers()[0];
     if (!p) return;
     for (const t of p.getTags()) if (t.startsWith("ytq_")) p.removeTag(t);
     if (ev.id === "yt:stop") { p.addTag("ytq_stop"); return; }
+    if (ev.id === "yt:pausa") { p.addTag("ytq_pause"); return; }
+    if (ev.id === "yt:seguir") { p.addTag("ytq_resume"); return; }
+    if (ev.id === "yt:adelantar") { p.addTag("ytq_fwd"); return; }
+    if (ev.id === "yt:atrasar") { p.addTag("ytq_back"); return; }
     const url = (ev.message ?? "").trim();
     if (!url) { say("Uso: /scriptevent yt:play <link>"); return; }
     let hex = "";

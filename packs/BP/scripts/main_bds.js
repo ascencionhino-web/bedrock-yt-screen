@@ -42,6 +42,14 @@ function handle(ev) {
       lastFrame = -1;
       bridgeCall("/play", msg).then(() => say("Cargando video...")).catch(() => say("§cNo hay conexión con yt-puente."));
       break;
+    case "yt:adelantar":
+      bridgeCall("/seek?d=10").catch(() => { }); say("+10 s"); break;
+    case "yt:atrasar":
+      bridgeCall("/seek?d=-10").catch(() => { }); say("-10 s"); break;
+    case "yt:pausa":
+      bridgeCall("/pause").catch(() => { }); say("En pausa."); break;
+    case "yt:seguir":
+      bridgeCall("/resume").catch(() => { }); say("Continúa."); break;
     case "yt:stop":
       bridgeCall("/stop").catch(() => { }); say("Detenido."); break;
     case "yt:puente":

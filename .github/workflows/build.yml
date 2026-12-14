@@ -20,7 +20,7 @@ jobs:
           python-version: "3.12"
 
       - name: Dependencias
-        run: pip install numpy cryptography scikit-learn scikit-image pillow pooch pyinstaller
+        run: pip install numpy psutil cryptography scikit-learn scikit-image pillow pooch pyinstaller
 
       - name: Codebook + atlas (deben salir del mismo run)
         run: python tools/train_codebook.py

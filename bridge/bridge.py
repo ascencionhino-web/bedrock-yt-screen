@@ -7,6 +7,7 @@ BDS: /scriptevent yt:play <link>.  También puedes pegar el link en esta consola
 Archivos que deben estar junto al exe: ffmpeg.exe, yt-dlp.exe, deno.exe (y ffplay.exe para el audio).
 """
 import argparse
+import re
 import os
 import shutil
 import subprocess
@@ -24,7 +25,9 @@ from wsgame import GameLink
 W, H = 256, 144
 # pruebas para encontrar qué tumba el mundo: (mosaicos, letras por comando, frames)
 PRUEBAS = {"p1": (1, 240, 1), "p2": (30, 240, 1), "p3": (60, 240, 1),
-           "p4": (250, 2000, 1), "p5": (60, 240, 30)}
+           "p4": (250, 2000, 1), "p5": (60, 240, 30),
+           "p6": (120, 500, 1), "p7": (240, 1000, 1),          # ¿hasta qué largo aguanta?
+           "vel": (28, 240, 100)}                               # cuántos comandos por segundo aguanta
 
 
 def base_dir():
@@ -65,7 +68,38 @@ class Player:
         self.gen = 0
         self.status = "detenido"
 
+    def pause(self):
+        if getattr(self, "paused", False) or self.status != "reproduciendo":
+            return False
+        self.paused, self.pause_t = True, time.time()
+        self._signal("suspend")
+        self.status = "pausado"
+        return True
+
+    def resume(self):
+        if not getattr(self, "paused", False):
+            return False
+        self._signal("resume")
+        self.paused_total += time.time() - self.pause_t
+        self.paused = False
+        self.status = "reproduciendo"
+        return True
+
+    def _signal(self, what):
+        try:
+            import psutil
+        except ImportError:
+            return
+        for p in self.procs:
+            try:
+                getattr(psutil.Process(p.pid), what)()
+            except Exception:
+                pass
+
     def stop(self):
+        if getattr(self, "paused", False):
+            self._signal("resume")
+            self.paused = False
         self.gen += 1
         for p in self.procs:
             try:
@@ -75,10 +109,24 @@ class Player:
         self.procs = []
         self.status = "detenido"
 
-    def play(self, url):
+    def play(self, url, start=None):
+        if start is None:                      # respeta ?t=194s / &t=3m14s del link
+            m = re.search(r"[?&#]t=(?:(\d+)h)?(?:(\d+)m)?(\d+)s?\b", url)
+            start = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + int(m.group(3))) if m else 0.0
         self.stop()
+        self.url, self.start = url, float(start)
+        self.n = 0
         gen = self.gen
-        threading.Thread(target=self._run, args=(url, gen), daemon=True).start()
+        threading.Thread(target=self._run, args=(url, gen, float(start)), daemon=True).start()
+
+    def position(self):
+        return getattr(self, "start", 0.0) + getattr(self, "n", 0) / self.fps
+
+    def seek(self, delta):
+        if not getattr(self, "url", None) or self.status not in ("reproduciendo", "pausado"):
+            return False
+        self.play(self.url, max(0.0, self.position() + delta))
+        return True
 
     def _resolve(self, url):
         ytdlp = tool("yt-dlp")
@@ -92,18 +140,21 @@ class Player:
         audio = lines[1] if len(lines) > 1 else lines[0]
         return video, audio
 
-    def _run(self, url, gen):
+    def _run(self, url, gen, start=0.0):
         try:
             self.status = "buscando video..."
             print(f"[>] {url}")
             vf = (f"scale={W}:{H}:force_original_aspect_ratio=decrease,"
                   f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,fps={self.fps}")
             ffmpeg_out = ["-an", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
-            if os.path.exists(url):
-                vp = subprocess.Popen([tool("ffmpeg"), "-loglevel", "error", "-re", "-i", url] + ffmpeg_out,
+            if os.path.exists(url) or start > 0:
+                # archivo local, o salto a otro minuto: ffmpeg/ffplay leen directo y saltan con -ss
+                video, audio = (url, url) if os.path.exists(url) else self._resolve(url)
+                ss = ["-ss", f"{start:.2f}"] if start > 0 else []
+                vp = subprocess.Popen([tool("ffmpeg"), "-loglevel", "error"] + ss + ["-i", video] + ffmpeg_out,
                                       stdout=subprocess.PIPE, creationflags=NOWIN)
                 self.procs.append(vp)
-                audio_cmd = [tool("ffplay"), "-nodisp", "-autoexit", "-loglevel", "quiet", "-vn", "-i", url]
+                audio_cmd = [tool("ffplay"), "-nodisp", "-autoexit", "-loglevel", "quiet", "-vn"] + ss + ["-i", audio]
                 audio_in = None
             else:
                 # yt-dlp descarga el video y se lo pasa a ffmpeg (aguanta mejor los cortes de YouTube)
@@ -112,7 +163,7 @@ class Player:
                 yv = subprocess.Popen(base + ["-f", "bv*[height<=480]/best[height<=480]/best", url],
                                       stdout=subprocess.PIPE, creationflags=NOWIN)
                 self.procs.append(yv)
-                vp = subprocess.Popen([tool("ffmpeg"), "-loglevel", "error", "-re", "-i", "pipe:0"] + ffmpeg_out,
+                vp = subprocess.Popen([tool("ffmpeg"), "-loglevel", "error", "-i", "pipe:0"] + ffmpeg_out,
                                       stdin=yv.stdout, stdout=subprocess.PIPE, creationflags=NOWIN)
                 yv.stdout.close()
                 self.procs.append(vp)
@@ -134,7 +185,11 @@ class Player:
             size = W * H * 3
             n = 0
             t0 = time.time()
+            self.paused, self.paused_total = False, 0.0
             while gen == self.gen:
+                # el ritmo lo lleva el puente (así la pausa no hace que luego se adelante)
+                while gen == self.gen and (self.paused or time.time() < t0 + self.paused_total + n / self.fps):
+                    time.sleep(0.005)
                 buf = vp.stdout.read(size)
                 if not buf or len(buf) < size:
                     break
@@ -145,6 +200,7 @@ class Player:
                     self.frame = s
                     self.img = img
                 n += 1
+                self.n = n
                 if n % (self.fps * 10) == 0:
                     print(f"    {n} frames, {n / (time.time() - t0):.1f} fps")
             if gen == self.gen:
@@ -190,6 +246,15 @@ def make_handler(player):
             elif u.path == "/play":
                 player.play(unquote(q.get("url", [""])[0]))
                 self._send("ok")
+            elif u.path == "/seek":
+                player.seek(float(q.get("d", ["0"])[0]))
+                self._send("ok")
+            elif u.path == "/pause":
+                player.pause()
+                self._send("ok")
+            elif u.path == "/resume":
+                player.resume()
+                self._send("ok")
             elif u.path == "/stop":
                 player.stop()
                 self._send("ok")
@@ -233,8 +298,8 @@ def main():
     print(f"  Mundo local / Realm: en el chat del juego escribe  /connect 127.0.0.1:{a.ws_puerto}")
     print(f"     (desde otro dispositivo usa la IP de esta PC en vez de 127.0.0.1)")
     print(f"  BDS: http://{a.host}:{a.puerto}")
-    print("Pega un link de YouTube y Enter.  'stop' para parar, 'salir' para cerrar.")
-    print("Pruebas (con el juego conectado y SIN video): p1, p2, p3, p4, p5")
+    print("Pega un link de YouTube y Enter.  'pausa' / 'seguir' / '+' / '-' / 'stop', 'salir' para cerrar.")
+    print("Pruebas (con el juego conectado y SIN video): p1..p7, vel")
     try:
         while True:
             line = input("> ").strip()
@@ -244,6 +309,14 @@ def main():
                 break
             if line == "stop":
                 player.stop()
+            elif line in ("pausa", "p"):
+                print("[=] pausado" if player.pause() else "[!] no hay video reproduciéndose")
+            elif line in ("+", "adelantar"):
+                print("[=] +10 s" if player.seek(10) else "[!] no hay video")
+            elif line in ("-", "atrasar"):
+                print("[=] -10 s" if player.seek(-10) else "[!] no hay video")
+            elif line in ("seguir", "c"):
+                print("[=] continúa" if player.resume() else "[!] no está en pausa")
             elif line in PRUEBAS:
                 gl = link
                 if not getattr(gl, "send_test", None) or not gl.clients:

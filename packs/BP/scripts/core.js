@@ -48,6 +48,14 @@ function* buildJob(player) {
     }
     yield;
   }
+  // Botones debajo de la pantalla, como en los mods de Java: ⏪ ⏯ ⏩ ■ ☰ (se golpean / tocan)
+  for (let k = 0; k < 5; k++) {
+    const off = (k - 2) * 0.75;
+    const e = dim.spawnEntity("yt:boton", { x: cx + rx * off, y: by - 0.75, z: cz + rz * off });
+    e.setRotation({ x: 0, y: 0 });
+    e.setProperty("yt:r", rot);
+    e.setProperty("yt:k", k);
+  }
   resetCache();
   onReset();
   say(`Pantalla creada (${W}x${ROWS * SIZE} bloques).`);
@@ -56,6 +64,7 @@ function* buildJob(player) {
 function removeAll() {
   for (const dimId of ["overworld", "nether", "the_end"]) {
     try { for (const e of world.getDimension(dimId).getEntities({ type: "yt:tile" })) e.remove(); } catch { }
+    try { for (const e of world.getDimension(dimId).getEntities({ type: "yt:boton" })) e.remove(); } catch { }
   }
   tiles = new Array(N).fill(null);
 }

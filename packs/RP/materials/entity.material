@@ -1,9 +1,16 @@
 {
-  "materials": {
-    "version": "1.0.0",
-    "yt_tile_base:entity": {},
-    "yt_tile_top:entity_alphablend": {
-      "+defines": [ "USE_UV_ANIM" ]
-    }
+ "materials": {
+  "version": "1.0.0",
+  "yt_tile_base:entity": {},
+  "yt_tile_top:entity_alphablend": {
+   "+defines": [
+    "USE_UV_ANIM"
+   ]
+  },
+  "yt_boton:entity_alphatest": {
+   "+defines": [
+    "USE_UV_ANIM"
+   ]
   }
+ }
 }

@@ -350,7 +350,7 @@ class GameLink:
                 await ws.send(c)
 
         async def handle_tags(text):
-            for tok in set(re.findall(r"ytq_(?:stop|[0-9a-f]+)", text)):
+            for tok in set(re.findall(r"ytq_(?:stop|pause|resume|fwd|back|[0-9a-f]+)", text)):
                 rid, c = self._cmd(f"tag @a remove {tok}")
                 inflight[rid] = time.time()
                 await ws.send(c)
@@ -358,6 +358,16 @@ class GameLink:
                 if val == "stop":
                     self.player.stop()
                     await say("Detenido.")
+                    continue
+                if val == "pause":
+                    await say("En pausa." if self.player.pause() else "No hay video reproduciéndose.")
+                    continue
+                if val in ("fwd", "back"):
+                    d = 10 if val == "fwd" else -10
+                    await say(f"{'+' if d > 0 else ''}{d} s" if self.player.seek(d) else "No hay video.")
+                    continue
+                if val == "resume":
+                    await say("Continúa." if self.player.resume() else "No está en pausa.")
                     continue
                 try:
                     url = bytes.fromhex(val).decode()
@@ -371,17 +381,29 @@ class GameLink:
         self.loop = asyncio.get_running_loop()
 
         async def send_test(n, maxmsg, frames):
-            import random
-            from encoder import B64
+            enc = self.player.enc
+            t_start = time.time()
+            sent = 0
             for f in range(frames):
-                data = "".join(B64[random.randrange(64)] for _ in range(n * 8))
+                p = np.random.randint(0, 1024, n)
+                a = np.random.randint(0, 32768, n)
+                b = np.random.randint(0, 32768, n)
+                data = enc._digits(p, a, b)
                 msgs = pack(900000 + f, [(0, data)], maxmsg)
                 print(f"    prueba: frame {f + 1}/{frames}, {n} mosaicos, {len(msgs)} comandos de hasta {maxmsg} letras")
                 for m in msgs:
+                    while len(inflight) >= MAX_INFLIGHT:
+                        await asyncio.sleep(0.002)
                     rid, c = self._cmd("scriptevent yt:f " + m)
                     inflight[rid] = time.time()
                     await ws.send(c)
-                await asyncio.sleep(0.1)
+                    sent += 1
+                await asyncio.sleep(0.1 if frames < 50 else 0)
+            while inflight and time.time() - t_start < 60:
+                await asyncio.sleep(0.01)
+            dt = time.time() - t_start
+            print(f"    prueba terminada: {sent} comandos en {dt:.1f} s = {sent / dt:.1f} comandos/s, "
+                  f"{sent * maxmsg / dt / 1000:.1f} K letras/s")
         self.send_test = send_test
         tasks = [asyncio.create_task(reader_task()), asyncio.create_task(sender_task()),
                  asyncio.create_task(poll_task())]

@@ -13,6 +13,10 @@ export function installUI(handle) {
       .body("1) Abre yt-puente.exe en tu PC\n2) Conectar al puente (una vez)\n3) Reproducir link")
       .button("Conectar al puente")
       .button("▶ Reproducir link")
+      .button("⏸ Pausa")
+      .button("▶ Continuar")
+      .button("⏪ Atrasar 10 s")
+      .button("⏩ Adelantar 10 s")
       .button("■ Parar")
       .button("Crear pantalla aquí")
       .button("Quitar pantalla")
@@ -35,7 +39,7 @@ export function installUI(handle) {
         player.setDynamicProperty("yt:ip", ip);
         try {
           player.runCommand(`connect ${ip}`);
-          player.sendMessage(`§b[YT]§r Conectando a ${ip}... toca "Confío" si aparece.`);
+          player.sendMessage(`§b[YT]§r Si no aparece "Confío" en unos segundos, escribe en el chat:  §e/connect ${ip}`);
         } catch {
           player.sendMessage(`§b[YT]§r El juego no deja que el addon conecte solo. Escribe en el chat:  §e/connect ${ip}`);
         }
@@ -51,14 +55,31 @@ export function installUI(handle) {
         if (url) run(player, "yt:play", url);
         break;
       }
-      case 1: run(player, "yt:stop"); break;
-      case 2: run(player, "yt:crear"); break;
-      case 3: run(player, "yt:quitar"); break;
-      case 4: run(player, "yt:espejo"); break;
-      case 5: run(player, "yt:invertir"); break;
-      case 6: run(player, "yt:info"); break;
+      case 1: run(player, "yt:pausa"); break;
+      case 2: run(player, "yt:seguir"); break;
+      case 3: run(player, "yt:atrasar"); break;
+      case 4: run(player, "yt:adelantar"); break;
+      case 5: run(player, "yt:stop"); break;
+      case 6: run(player, "yt:crear"); break;
+      case 7: run(player, "yt:quitar"); break;
+      case 8: run(player, "yt:espejo"); break;
+      case 9: run(player, "yt:invertir"); break;
+      case 10: run(player, "yt:info"); break;
     }
   }
+
+  // Botones físicos de la pantalla
+  let paused = false;
+  world.afterEvents.entityHitEntity.subscribe((ev) => {
+    const b = ev.hitEntity, p = ev.damagingEntity;
+    if (b?.typeId !== "yt:boton" || p?.typeId !== "minecraft:player") return;
+    const k = b.getProperty("yt:k");
+    if (k === 0) run(p, "yt:atrasar");
+    else if (k === 1) { run(p, paused ? "yt:seguir" : "yt:pausa"); paused = !paused; }
+    else if (k === 2) run(p, "yt:adelantar");
+    else if (k === 3) { run(p, "yt:stop"); paused = false; }
+    else if (k === 4) system.run(() => menu(p).catch(() => { }));
+  });
 
   world.afterEvents.itemUse.subscribe((ev) => {
     if (ev.itemStack?.typeId !== ITEM) return;
