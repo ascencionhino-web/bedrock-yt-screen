@@ -6,21 +6,96 @@
       "is_spawnable": false,
       "is_summonable": true,
       "properties": {
-        "yt:p": { "type": "int", "range": [0, 1023], "default": 0, "client_sync": true },
-        "yt:a": { "type": "int", "range": [0, 262143], "default": 0, "client_sync": true },
-        "yt:b": { "type": "int", "range": [0, 262143], "default": 0, "client_sync": true },
-        "yt:r": { "type": "int", "range": [0, 1], "default": 0, "client_sync": true },
-        "yt:m": { "type": "int", "range": [0, 1], "default": 0, "client_sync": true }
+        "yt:p": {
+          "type": "int",
+          "range": [
+            0,
+            1023
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "yt:a": {
+          "type": "int",
+          "range": [
+            0,
+            262143
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "yt:b": {
+          "type": "int",
+          "range": [
+            0,
+            262143
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "yt:r": {
+          "type": "int",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "yt:m": {
+          "type": "int",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "yt:c": {
+          "type": "int",
+          "range": [
+            0,
+            1
+          ],
+          "default": 1,
+          "client_sync": true
+        }
       }
     },
     "components": {
-      "minecraft:type_family": { "family": ["yt_tile", "inanimate"] },
-      "minecraft:collision_box": { "width": 0.01, "height": 0.01 },
-      "minecraft:physics": { "has_gravity": false, "has_collision": false },
-      "minecraft:pushable": { "is_pushable": false, "is_pushable_by_piston": false },
-      "minecraft:knockback_resistance": { "value": 1 },
-      "minecraft:damage_sensor": { "triggers": [{ "cause": "all", "deals_damage": "no" }] },
-      "minecraft:health": { "value": 1, "max": 1 },
+      "minecraft:type_family": {
+        "family": [
+          "yt_tile",
+          "inanimate"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.01,
+        "height": 0.01
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:health": {
+        "value": 1,
+        "max": 1
+      },
       "minecraft:fire_immune": true,
       "minecraft:persistent": {}
     }

@@ -76,6 +76,26 @@
      1.0
     ]
    }
+  },
+  "controller.render.yt_tile_crt": {
+   "arrays": {
+    "geometries": {
+     "Array.crt": [
+      "Geometry.empty",
+      "Geometry.crt"
+     ]
+    }
+   },
+   "geometry": "Array.crt[q.property('yt:c')]",
+   "materials": [
+    {
+     "*": "Material.crt"
+    }
+   ],
+   "textures": [
+    "Texture.crt"
+   ],
+   "ignore_lighting": true
   }
  }
 }

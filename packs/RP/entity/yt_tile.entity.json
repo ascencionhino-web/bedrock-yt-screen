@@ -5,26 +5,33 @@
       "identifier": "yt:tile",
       "materials": {
         "base": "yt_tile_base",
-        "top": "yt_tile_top"
+        "top": "yt_tile_top",
+        "crt": "yt_tile_crt"
       },
       "textures": {
         "white": "textures/entity/yt_white",
-        "atlas": "textures/entity/yt_atlas"
+        "atlas": "textures/entity/yt_atlas",
+        "crt": "textures/entity/yt_crt"
       },
       "geometry": {
         "base": "geometry.yt_tile_base",
         "top": "geometry.yt_tile_top",
-        "top_m": "geometry.yt_tile_top_m"
+        "top_m": "geometry.yt_tile_top_m",
+        "crt": "geometry.yt_tile_crt",
+        "empty": "geometry.yt_empty"
       },
       "animations": {
         "rot": "animation.yt_tile.rot"
       },
       "scripts": {
-        "animate": ["rot"]
+        "animate": [
+          "rot"
+        ]
       },
       "render_controllers": [
         "controller.render.yt_tile_base",
-        "controller.render.yt_tile_top"
+        "controller.render.yt_tile_top",
+        "controller.render.yt_tile_crt"
       ]
     }
   }

@@ -11,6 +11,7 @@
    "+defines": [
     "USE_UV_ANIM"
    ]
-  }
+  },
+  "yt_tile_crt:entity_alphablend": {}
  }
 }

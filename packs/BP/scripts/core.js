@@ -46,6 +46,7 @@ function* buildJob(player) {
       e.setRotation({ x: 0, y: 0 });
       e.setProperty("yt:r", rot);
       e.setProperty("yt:m", mir);
+      e.setProperty("yt:c", prop("yt:crt", 1));
       const idx = r * COLS + (inv ? COLS - 1 - c : c);
       e.setDynamicProperty("yt:i", idx);
       tiles[idx] = e;
@@ -155,6 +156,12 @@ export function commonCommand(ev) {
       return true;
     case "yt:quitar":
       removeAll(); say("Pantalla borrada."); return true;
+    case "yt:crt": {
+      const v = prop("yt:crt", 1) ? 0 : 1;
+      world.setDynamicProperty("yt:crt", v);
+      for (const e of tiles) if (valid(e)) e.setProperty("yt:c", v);
+      say(`Efecto CRT: ${v ? "encendido" : "apagado"}`); return true;
+    }
     case "yt:espejo": {
       const m = prop("yt:mir", 0) ? 0 : 1;
       world.setDynamicProperty("yt:mir", m);

@@ -40,6 +40,7 @@ export function installUI(handle) {
       .button("Conectar al puente")
       .button("▶ Reproducir link")
       .button("Info (fps)")
+      .button("Efecto CRT (encender/apagar)")
       .button("Voltear cuadritos (espejo)")
       .button("Invertir imagen")
       .show(player);
@@ -47,8 +48,9 @@ export function installUI(handle) {
     if (r.selection === 0) await connectForm(player);
     else if (r.selection === 1) await linkForm(player);
     else if (r.selection === 2) run(player, "yt:info");
-    else if (r.selection === 3) run(player, "yt:espejo");
-    else if (r.selection === 4) run(player, "yt:invertir");
+    else if (r.selection === 3) run(player, "yt:crt");
+    else if (r.selection === 4) run(player, "yt:espejo");
+    else if (r.selection === 5) run(player, "yt:invertir");
   }
 
   // Menú del objeto Control: solo poner y quitar la pantalla
