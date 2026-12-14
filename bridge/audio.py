@@ -15,6 +15,7 @@ NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
 NOISE_GAIN = 1.0         # ajuste elegido en el juego: Shhh 100
+COMPRESS = 0.75          # 1 = sin comprimir; 0.75 = lo que estaba 20 dB abajo queda 15 dB abajo
 AGC_RELEASE = 0.95       # por cuadro de 50 ms (antes 0.995)
 AGC_FLOOR = 0.1          # -20 dB
 BASS_GAIN = 1.5          # ajuste elegido en el juego: Graves 150
@@ -83,7 +84,7 @@ class Analyzer:
         self.ref = max(top, self.ref * AGC_RELEASE, self.peak_long * AGC_FLOOR, 1e-4)
 
         def q_vol(x):
-            db = 20 * np.log10(x / self.ref + 1e-9)
+            db = 20 * np.log10(x / self.ref + 1e-9) * COMPRESS   # comprime: lo bajito sube, lo fuerte igual
             return np.where(db < -DB_RANGE, 0, np.clip(np.round((db + DB_RANGE) / DB_RANGE * 63), 1, 63)).astype(int)
 
         qs, qn = q_vol(sine), q_vol(noise)
