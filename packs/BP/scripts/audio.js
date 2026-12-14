@@ -4,7 +4,7 @@
 import { world, system } from "@minecraft/server";
 import { prop, say } from "./core.js";
 
-const NB = 24, NUSE = 15, DB = 48, P_LO = 0.8, P_HI = 1.25;
+const NB = 24, DB = 48, P_LO = 0.8, P_HI = 1.25;
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const LUT = new Int16Array(128);
 for (let i = 0; i < 64; i++) LUT[B64.charCodeAt(i)] = i;
@@ -14,6 +14,19 @@ for (let q = 0; q < 64; q++) {
   PIT[q] = P_LO * Math.pow(P_HI / P_LO, q / 63);
 }
 
+// bandas en uso: 15 = versión 2 (sin robot), 24 = versión 1 (más claro); se cambia en Ajustes de audio
+let NUSE = 15, loadedBands = false;
+function loadBands() {
+  if (loadedBands) return;
+  try { NUSE = Math.min(24, Math.max(15, Number(world.getDynamicProperty("yt:bandas") ?? 15))); loadedBands = true; } catch { }
+}
+export function getBands() { loadBands(); return NUSE; }
+export function setBands(n) {
+  loadedBands = true;
+  NUSE = Math.min(24, Math.max(15, Math.round(n)));
+  world.setDynamicProperty("yt:bandas", NUSE);
+  stopAll();             // se vuelven a crear con el nuevo número al llegar el siguiente audio
+}
 let inst = [];            // [tono0, ruido0, tono1, ruido1, ...]
 let last = new Int16Array(NB * 3).fill(-1);
 let disabled = false, lastMsg = 0, warned = false;
@@ -25,6 +38,7 @@ function stopAll() {
 }
 
 function start() {
+  loadBands();
   const loc = JSON.parse(prop("yt:aloc", "null") ?? "null");
   if (!loc) return false;
   const dim = world.getDimension(loc.d);

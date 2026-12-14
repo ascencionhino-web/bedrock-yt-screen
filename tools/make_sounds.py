@@ -8,7 +8,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SR = 32000
 NB = 24
-NUSE = 15   # Minecraft suena ~32 sonidos a la vez: solo se usan las 15 bandas de abajo (tono+ruido = 30), como en la 0.3.0
+NUSE = 24   # Minecraft suena ~32 sonidos a la vez: solo se usan las 15 bandas de abajo (tono+ruido = 30), como en la 0.3.0
 F_LO, F_HI = 70.0, 7000.0
 
 

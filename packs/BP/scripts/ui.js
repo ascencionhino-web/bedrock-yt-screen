@@ -2,6 +2,7 @@
 import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { SIZES } from "./core.js";
+import { getBands, setBands } from "./audio.js";
 
 const ITEM = "yt:control";
 
@@ -56,6 +57,19 @@ export function installUI(handle) {
     player.sendMessage(`§b[YT]§r Audio: voz ${s.v}, ruido ${s.r}, cola ${s.c}, tono estable ${s.t}, zumbido ${s.z}`);
   }
 
+  // Punto medio entre la versión 2 (0 = sin robot) y la versión 1 (100 = más claro)
+  async function soundForm(player) {
+    const cur = Math.round((getBands() - 15) / 9 * 100);
+    const f = await new ModalFormData()
+      .title("Ajustes de audio")
+      .slider("0 = versión 2 (sin robot)   100 = versión 1 (más claro)", 0, 100, { valueStep: 10, defaultValue: Math.round(cur / 10) * 10 })
+      .show(player);
+    if (f.canceled) return;
+    const v = Number(f.formValues?.[0] ?? 0);
+    setBands(15 + Math.round(v * 9 / 100));
+    player.sendMessage(`§b[YT]§r Audio en ${v}  (${getBands()} bandas)`);
+  }
+
   // Menú del botón ☰ de la pantalla
   async function screenMenu(player) {
     const r = await new ActionFormData()
@@ -67,6 +81,7 @@ export function installUI(handle) {
       .button("Efecto CRT (encender/apagar)")
       .button("Voltear cuadritos (espejo)")
       .button("Invertir imagen")
+      .button("Ajustes de audio")
       .show(player);
     if (r.canceled) return;
     if (r.selection === 0) await connectForm(player);
@@ -75,6 +90,7 @@ export function installUI(handle) {
     else if (r.selection === 3) run(player, "yt:crt");
     else if (r.selection === 4) run(player, "yt:espejo");
     else if (r.selection === 5) run(player, "yt:invertir");
+    else if (r.selection === 6) await soundForm(player);
   }
 
   // Menú del objeto Control: solo poner y quitar la pantalla
