@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import queue
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, unquote
@@ -234,12 +235,18 @@ class Player:
             size = W * H * 3
             n = 0
             t0 = self.t_start
+            vq, vdone = queue.Queue(self.fps * 20), threading.Event()
+            threading.Thread(target=self._pump, args=(vp.stdout, size, vq, gen, vdone), daemon=True).start()
+            # colchón: espera ~3 s de video guardado antes de arrancar (o a que termine si es corto)
+            tw = time.time()
+            while gen == self.gen and vq.qsize() < self.fps * 3 and not vdone.is_set() and time.time() - tw < 15:
+                time.sleep(0.05)
             while gen == self.gen:
                 # el ritmo lo lleva el puente (así la pausa no hace que luego se adelante)
                 while gen == self.gen and (self.paused or time.time() < t0 + self.paused_total + n / self.fps):
                     time.sleep(0.005)
-                buf = vp.stdout.read(size)
-                if not buf or len(buf) < size:
+                buf = self._get(vq, vdone, gen)
+                if not buf:
                     break
                 if n == 0:                       # el video arranca cuando de verdad llega el primer cuadro
                     self.t_start = t0 = time.time()
@@ -262,10 +269,42 @@ class Player:
             self.status = f"error: {e}"
             print(f"[!] {e}")
 
+    def _pump(self, pipe, size, q, gen, done):
+        """Lee la descarga por adelantado a una cola (colchón contra las pausas de YouTube)."""
+        try:
+            while gen == self.gen:
+                b = pipe.read(size)
+                if not b or len(b) < size:
+                    break
+                while gen == self.gen:
+                    try:
+                        q.put(b, timeout=0.2)
+                        break
+                    except queue.Full:
+                        pass
+        except Exception:
+            pass
+        done.set()
+        try:
+            q.put_nowait(None)
+        except queue.Full:
+            pass
+
+    def _get(self, q, done, gen):
+        while gen == self.gen:
+            try:
+                return q.get(timeout=0.2)
+            except queue.Empty:
+                if done.is_set() and q.empty():
+                    return None
+        return None
+
     def _audio_loop(self, fa, gen):
         an = audiomod.Analyzer()
         size = audiomod.HOP * 4
         m = 0
+        aq, adone = queue.Queue(20 * 20), threading.Event()
+        threading.Thread(target=self._pump, args=(fa.stdout, size, aq, gen, adone), daemon=True).start()
         try:
             while gen == self.gen and not self.v_started.wait(0.1):
                 pass                             # espera a que el video arranque (mismo reloj)
@@ -273,8 +312,8 @@ class Player:
                 while gen == self.gen and (self.paused or
                                            time.time() < self.t_start + self.paused_total + m / 20 + self.audio_delay):
                     time.sleep(0.003)
-                buf = fa.stdout.read(size)
-                if not buf or len(buf) < size:
+                buf = self._get(aq, adone, gen)
+                if not buf:
                     break
                 s = an.frame(np.frombuffer(buf, np.float32))
                 with self.lock:
