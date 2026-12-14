@@ -3,8 +3,8 @@
  "sound_definitions": {
   "yt.s0": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s0",
@@ -16,8 +16,8 @@
   },
   "yt.n0": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n0",
@@ -29,8 +29,8 @@
   },
   "yt.s1": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s1",
@@ -42,8 +42,8 @@
   },
   "yt.n1": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n1",
@@ -55,8 +55,8 @@
   },
   "yt.s2": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s2",
@@ -68,8 +68,8 @@
   },
   "yt.n2": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n2",
@@ -81,8 +81,8 @@
   },
   "yt.s3": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s3",
@@ -94,8 +94,8 @@
   },
   "yt.n3": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n3",
@@ -107,8 +107,8 @@
   },
   "yt.s4": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s4",
@@ -120,8 +120,8 @@
   },
   "yt.n4": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n4",
@@ -133,8 +133,8 @@
   },
   "yt.s5": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s5",
@@ -146,8 +146,8 @@
   },
   "yt.n5": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n5",
@@ -159,8 +159,8 @@
   },
   "yt.s6": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s6",
@@ -172,8 +172,8 @@
   },
   "yt.n6": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n6",
@@ -185,8 +185,8 @@
   },
   "yt.s7": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s7",
@@ -198,8 +198,8 @@
   },
   "yt.n7": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n7",
@@ -211,8 +211,8 @@
   },
   "yt.s8": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s8",
@@ -224,8 +224,8 @@
   },
   "yt.n8": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n8",
@@ -237,8 +237,8 @@
   },
   "yt.s9": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s9",
@@ -250,8 +250,8 @@
   },
   "yt.n9": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n9",
@@ -263,8 +263,8 @@
   },
   "yt.s10": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s10",
@@ -276,8 +276,8 @@
   },
   "yt.n10": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n10",
@@ -289,8 +289,8 @@
   },
   "yt.s11": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s11",
@@ -302,8 +302,8 @@
   },
   "yt.n11": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n11",
@@ -315,8 +315,8 @@
   },
   "yt.s12": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s12",
@@ -328,8 +328,8 @@
   },
   "yt.n12": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n12",
@@ -341,8 +341,8 @@
   },
   "yt.s13": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s13",
@@ -354,8 +354,8 @@
   },
   "yt.n13": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n13",
@@ -367,8 +367,8 @@
   },
   "yt.s14": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/s14",
@@ -380,8 +380,8 @@
   },
   "yt.n14": {
    "category": "record",
-   "min_distance": 6.0,
-   "max_distance": 48.0,
+   "min_distance": 24.0,
+   "max_distance": 64.0,
    "sounds": [
     {
      "name": "sounds/yt/n14",

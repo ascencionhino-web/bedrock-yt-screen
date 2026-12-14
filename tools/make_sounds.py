@@ -35,7 +35,7 @@ def main():
         if i >= NUSE:
             break
         f = round(fc)                            # entero -> ciclos exactos en 1 s -> loop sin clic
-        s = np.sin(2 * np.pi * f * t1) * 0.95     # casi a tope (antes se oía muy bajo)
+        s = np.sin(2 * np.pi * f * t1) * (0.25 * np.sqrt(2))     # RMS 0.25 (más fuerte saturaba y sonaba robótico)
         write_ogg(os.path.join(out, f"s{i}.ogg"), s)
         n = 2 * SR                               # ruido de 2 s filtrado por FFT (periódico -> loop sin clic)
         spec = np.fft.rfft(rng.standard_normal(n))
@@ -43,11 +43,11 @@ def main():
         lo, hi = fc / np.sqrt(ratio), fc * np.sqrt(ratio)
         spec[(fr < lo) | (fr >= hi)] = 0
         x = np.fft.irfft(spec, n)
-        x *= 0.3 / (np.sqrt(np.mean(x ** 2)) + 1e-9)
+        x *= 0.25 / (np.sqrt(np.mean(x ** 2)) + 1e-9)
         write_ogg(os.path.join(out, f"n{i}.ogg"), x)
         for kind in ("s", "n"):
             defs[f"yt.{kind}{i}"] = {
-                "category": "record", "min_distance": 6.0, "max_distance": 48.0,
+                "category": "record", "min_distance": 24.0, "max_distance": 64.0,
                 "sounds": [{"name": f"sounds/yt/{kind}{i}", "stream": False, "volume": 1.0,
                             "load_on_low_memory": True}]}
     sd = os.path.join(ROOT, "packs", "RP", "sounds", "sound_definitions.json")
