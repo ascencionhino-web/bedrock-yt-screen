@@ -31,7 +31,7 @@ try:
         from cryptography.hazmat.primitives.ciphers.modes import CFB8
 except ImportError:          # sin cifrado: hay que desactivar "Require Encrypted WebSockets"
     ec = None
-MAX_MSG = 2000          # /scriptevent admite 2048 caracteres
+MAX_MSG = 240           # largo de cada /scriptevent (antes 2000; mensajes largos podrían tumbar el mundo)
 MAX_INFLIGHT = 40       # el juego admite 100 comandos esperando respuesta
 ERR_MIN = 10.0          # solo se manda un mosaico si en pantalla se ve distinto (error medio > esto)
 REFRESH = 6             # mosaicos que se reenvían siempre por frame (corrige si se recreó la pantalla)
@@ -153,7 +153,8 @@ def segments(prev, cur, full):
     return out
 
 
-def pack(frame_no, segs):
+def pack(frame_no, segs, MAX_MSG=None):
+    MAX_MSG = MAX_MSG or globals()["MAX_MSG"]
     """Mete los tramos en mensajes de /scriptevent:  frame;inicio:datos;inicio:datos"""
     msgs, cur = [], f"{frame_no}"
     for start, data in segs:
@@ -243,8 +244,8 @@ class GameLink:
                     return
 
         steps = [
-            ("A say v1", cmd_v("say [YT] prueba A", 1)),
-            ("B say v42", cmd_v("say [YT] prueba B", CMD_VERSION)),
+            ("A say v1", cmd_v("say YT prueba A", 1)),
+            ("B say v42", cmd_v("say YT prueba B", CMD_VERSION)),
             ("C scriptevent", cmd_v("scriptevent yt:ping hola", CMD_VERSION)),
             ("D tellraw", self._cmd('tellraw @a {"rawtext":[{"text":"[YT] prueba D"}]}')[1]),
         ]
@@ -367,6 +368,21 @@ class GameLink:
                 await say("Cargando video...")
 
         self.handle_tags, self.pending_cmd = handle_tags, pending_cmd
+        self.loop = asyncio.get_running_loop()
+
+        async def send_test(n, maxmsg, frames):
+            import random
+            from encoder import B64
+            for f in range(frames):
+                data = "".join(B64[random.randrange(64)] for _ in range(n * 8))
+                msgs = pack(900000 + f, [(0, data)], maxmsg)
+                print(f"    prueba: frame {f + 1}/{frames}, {n} mosaicos, {len(msgs)} comandos de hasta {maxmsg} letras")
+                for m in msgs:
+                    rid, c = self._cmd("scriptevent yt:f " + m)
+                    inflight[rid] = time.time()
+                    await ws.send(c)
+                await asyncio.sleep(0.1)
+        self.send_test = send_test
         tasks = [asyncio.create_task(reader_task()), asyncio.create_task(sender_task()),
                  asyncio.create_task(poll_task())]
         try:

@@ -22,6 +22,9 @@ from encoder import Encoder
 from wsgame import GameLink
 
 W, H = 256, 144
+# pruebas para encontrar qué tumba el mundo: (mosaicos, letras por comando, frames)
+PRUEBAS = {"p1": (1, 240, 1), "p2": (30, 240, 1), "p3": (60, 240, 1),
+           "p4": (250, 2000, 1), "p5": (60, 240, 30)}
 
 
 def base_dir():
@@ -207,12 +210,14 @@ def main():
     player = Player(enc, a.fps, not a.sin_audio)
     srv = ThreadingHTTPServer((a.host, a.puerto), make_handler(player))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    threading.Thread(target=GameLink(player, a.ws_puerto, a.max_mosaicos, a.cifrado).run, daemon=True).start()
+    link = GameLink(player, a.ws_puerto, a.max_mosaicos, a.cifrado)
+    threading.Thread(target=link.run, daemon=True).start()
     print(f"yt-puente listo ({a.fps} fps)")
     print(f"  Mundo local / Realm: en el chat del juego escribe  /connect 127.0.0.1:{a.ws_puerto}")
     print(f"     (desde otro dispositivo usa la IP de esta PC en vez de 127.0.0.1)")
     print(f"  BDS: http://{a.host}:{a.puerto}")
     print("Pega un link de YouTube y Enter.  'stop' para parar, 'salir' para cerrar.")
+    print("Pruebas (con el juego conectado y SIN video): p1, p2, p3, p4, p5")
     try:
         while True:
             line = input("> ").strip()
@@ -222,6 +227,13 @@ def main():
                 break
             if line == "stop":
                 player.stop()
+            elif line in PRUEBAS:
+                gl = link
+                if not getattr(gl, "send_test", None) or not gl.clients:
+                    print("[!] primero conecta el juego con /connect")
+                else:
+                    import asyncio
+                    asyncio.run_coroutine_threadsafe(gl.send_test(*PRUEBAS[line]), gl.loop)
             else:
                 player.play(line)
     except EOFError:            # sin consola: seguir sirviendo
