@@ -63,10 +63,10 @@ export function installUI(handle) {
     const f = await new ModalFormData()
       .title("Ajustes de audio")
       .toggle("Modo notas (prueba)  -  apagado = modo de antes", { defaultValue: g("yt:modo", 1) === 1 })
-      .slider("Notas a la vez (solo modo notas)", 8, 24, { valueStep: 1, defaultValue: g("yt:notas", 20) })
-      .slider("Graves (bajo, bombo)", 0, 300, { valueStep: 25, defaultValue: g("yt:gra", 150) })
-      .slider("Voz (medios)", 0, 400, { valueStep: 25, defaultValue: g("yt:voz", 400) })
-      .slider("Shhh / agudos", 0, 200, { valueStep: 10, defaultValue: g("yt:shh", 100) })
+      .slider("Notas a la vez (solo modo notas)", 8, 24, { valueStep: 1, defaultValue: g("yt:notas", 10) })
+      .slider("Graves (bajo, bombo)", 0, 300, { valueStep: 25, defaultValue: g("yt:gra", 300) })
+      .slider("Voz (medios)", 0, 400, { valueStep: 25, defaultValue: g("yt:voz", 25) })
+      .slider("Shhh / agudos", 0, 200, { valueStep: 10, defaultValue: g("yt:shh", 80) })
       .show(player);
     if (f.canceled) return;
     const v = f.formValues ?? [];

@@ -14,18 +14,18 @@ NFFT = 2048
 NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
-NOISE_GAIN = 1.0         # ajuste elegido en el juego: Shhh 100
+NOISE_GAIN = 0.8         # ajuste elegido en el juego: Shhh 100
 COMPRESS = 0.75          # 1 = sin comprimir; 0.75 = lo que estaba 20 dB abajo queda 15 dB abajo
 AGC_RELEASE = 0.95       # por cuadro de 50 ms (antes 0.995)
 AGC_FLOOR = 0.1          # -20 dB
-BASS_GAIN = 1.5          # ajuste elegido en el juego: Graves 150
+BASS_GAIN = 3.0          # ajuste elegido en el juego: Graves 150
 TREBLE_GAIN = 3.0        # Agudos 300 (sin efecto con 15 bandas)
-VOICE_GAIN = 4.0         # Voz 400
+VOICE_GAIN = 0.25         # Voz 400
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 MODE = "notas"           # "notas" (prueba: 91 notas fijas, suenan las 20 más fuertes + 6 ruidos) o "tonos"
 NOTE_MIDI = np.arange(28, 119)                    # 91 notas, 41 Hz a 7.4 kHz (igual que tools/make_sounds.py)
 NOTE_F = 440.0 * 2 ** ((NOTE_MIDI - 69) / 12)
-NOTES_MAX = 20
+NOTES_MAX = 10           # ajuste elegido en el juego
 NOISE_EDGES = np.geomspace(2500, 7900, 7)         # 6 ruidos de agudos
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
