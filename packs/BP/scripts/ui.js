@@ -66,7 +66,7 @@ export function installUI(handle) {
       .slider("Notas a la vez (solo modo notas)", 8, 24, { valueStep: 1, defaultValue: g("yt:notas", 10) })
       .slider("Graves (bajo, bombo)", 0, 300, { valueStep: 25, defaultValue: g("yt:gra", 300) })
       .slider("Voz (medios)", 0, 400, { valueStep: 25, defaultValue: g("yt:voz", 25) })
-      .slider("Shhh / agudos", 0, 200, { valueStep: 10, defaultValue: g("yt:shh", 80) })
+      .slider("Shhh (textura de la voz y agudos)", 0, 300, { valueStep: 10, defaultValue: g("yt:shh", 120) })
       .show(player);
     if (f.canceled) return;
     const v = f.formValues ?? [];

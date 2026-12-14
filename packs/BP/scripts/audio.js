@@ -38,7 +38,7 @@ function stopAll() {
 }
 
 // ---- modo notas (prueba): 91 notas fijas yt.mN + 6 ruidos de agudos yt.hN; mensaje de 97 caracteres ----
-const NN = 97;
+const NN = 103;                        // 91 notas + 12 ruidos
 let instN = new Array(NN).fill(null);
 let lastN = new Int16Array(NN).fill(-1);
 function noteSound(i) { return i < 91 ? `yt.m${i}` : `yt.h${i - 91}`; }

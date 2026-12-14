@@ -1885,6 +1885,84 @@
      "load_on_low_memory": true
     }
    ]
+  },
+  "yt.h6": {
+   "category": "record",
+   "min_distance": 24.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/yt/h6",
+     "stream": false,
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "yt.h7": {
+   "category": "record",
+   "min_distance": 24.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/yt/h7",
+     "stream": false,
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "yt.h8": {
+   "category": "record",
+   "min_distance": 24.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/yt/h8",
+     "stream": false,
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "yt.h9": {
+   "category": "record",
+   "min_distance": 24.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/yt/h9",
+     "stream": false,
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "yt.h10": {
+   "category": "record",
+   "min_distance": 24.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/yt/h10",
+     "stream": false,
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "yt.h11": {
+   "category": "record",
+   "min_distance": 24.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/yt/h11",
+     "stream": false,
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
   }
  }
 }

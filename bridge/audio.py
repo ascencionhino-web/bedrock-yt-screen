@@ -14,7 +14,7 @@ NFFT = 2048
 NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
-NOISE_GAIN = 0.8         # ajuste elegido en el juego: Shhh 100
+NOISE_GAIN = 1.2         # ajuste elegido en el juego: Shhh 100
 COMPRESS = 0.75          # 1 = sin comprimir; 0.75 = lo que estaba 20 dB abajo queda 15 dB abajo
 AGC_RELEASE = 0.95       # por cuadro de 50 ms (antes 0.995)
 AGC_FLOOR = 0.1          # -20 dB
@@ -26,7 +26,7 @@ MODE = "notas"           # "notas" (prueba: 91 notas fijas, suenan las 20 más f
 NOTE_MIDI = np.arange(28, 119)                    # 91 notas, 41 Hz a 7.4 kHz (igual que tools/make_sounds.py)
 NOTE_F = 440.0 * 2 ** ((NOTE_MIDI - 69) / 12)
 NOTES_MAX = 10           # ajuste elegido en el juego
-NOISE_EDGES = np.geomspace(2500, 7900, 7)         # 6 ruidos de agudos
+NOISE_EDGES = np.geomspace(300, 7900, 13)         # 12 ruidos: voz (300-2500 Hz) y agudos (la voz se entiende por el 'shhh')
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 CENTERS = F_LO * (F_HI / F_LO) ** (np.arange(NB) / (NB - 1))
@@ -75,7 +75,7 @@ class Analyzer:
             db = 20 * np.log10(x / self.ref + 1e-9) * COMPRESS
             return np.where(db < -DB_RANGE, 0, np.clip(np.round((db + DB_RANGE) / DB_RANGE * 63), 1, 63)).astype(int)
         qv = np.concatenate([q_vol(notes), q_vol(hiss)])
-        return "".join(B64[v] for v in qv)                 # 97 caracteres
+        return "".join(B64[v] for v in qv)                 # 103 caracteres
 
     def frame(self, pcm):
         """pcm: HOP muestras float32 [-1,1]. Devuelve la cadena de 72 caracteres (97 en modo notas)."""

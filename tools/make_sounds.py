@@ -58,8 +58,8 @@ def main():
         write_ogg(os.path.join(out, f"m{i}.ogg"), np.sin(2 * np.pi * f * t1 + rng.uniform(0, 2 * np.pi)) * 0.7)   # +6 dB: con 10 notas sonaba bajito
         defs[f"yt.m{i}"] = {"category": "record", "min_distance": 24.0, "max_distance": 64.0,
                             "sounds": [{"name": f"sounds/yt/m{i}", "stream": False, "volume": 1.0, "load_on_low_memory": True}]}
-    edges = np.geomspace(2500, 7900, 7)
-    for j in range(6):
+    edges = np.geomspace(300, 7900, 13)
+    for j in range(12):
         n = SR * 2
         spec = np.fft.rfft(rng.standard_normal(n)); fr = np.fft.rfftfreq(n, 1 / SR)
         spec[(fr < edges[j]) | (fr >= edges[j + 1])] = 0
