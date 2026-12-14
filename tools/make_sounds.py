@@ -7,9 +7,9 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SR = 32000
-NB = 24
-NUSE = 15   # Minecraft suena ~32 sonidos a la vez: solo se usan las 15 bandas de abajo (tono+ruido = 30), como en la 0.3.0
-F_LO, F_HI = 70.0, 7000.0
+NB = 28
+KIND = ["s"] * 22 + ["n"] * 6   # Minecraft suena ~32 sonidos a la vez: 28 en total
+F_LO, F_HI = 90.0, 6000.0
 
 
 def centers():
@@ -32,11 +32,10 @@ def main():
     defs = {}
     t1 = np.arange(SR) / SR                     # 1 s
     for i, fc in enumerate(c):
-        if i >= NUSE:
-            break
         f = round(fc)                            # entero -> ciclos exactos en 1 s -> loop sin clic
         s = np.sin(2 * np.pi * f * t1) * (0.25 * np.sqrt(2))     # RMS 0.25 (más fuerte saturaba y sonaba robótico)
-        write_ogg(os.path.join(out, f"s{i}.ogg"), s)
+        if KIND[i] == "s":
+            write_ogg(os.path.join(out, f"s{i}.ogg"), s)
         n = 2 * SR                               # ruido de 2 s filtrado por FFT (periódico -> loop sin clic)
         spec = np.fft.rfft(rng.standard_normal(n))
         fr = np.fft.rfftfreq(n, 1 / SR)
@@ -44,8 +43,9 @@ def main():
         spec[(fr < lo) | (fr >= hi)] = 0
         x = np.fft.irfft(spec, n)
         x *= 0.25 / (np.sqrt(np.mean(x ** 2)) + 1e-9)
-        write_ogg(os.path.join(out, f"n{i}.ogg"), x)
-        for kind in ("s", "n"):
+        if KIND[i] == "n":
+            write_ogg(os.path.join(out, f"n{i}.ogg"), x)
+        for kind in KIND[i]:
             defs[f"yt.{kind}{i}"] = {
                 "category": "record", "min_distance": 24.0, "max_distance": 64.0,
                 "sounds": [{"name": f"sounds/yt/{kind}{i}", "stream": False, "volume": 1.0,

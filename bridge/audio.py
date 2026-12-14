@@ -1,18 +1,20 @@
 """Audio en vivo dentro de Minecraft por síntesis.
 
-Cada 50 ms se analiza el audio y, para cada una de 24 bandas, se manda:
+Cada 50 ms se analiza el audio y, para cada una de 28 bandas (90 a 6000 Hz), se manda:
   - volumen del tono puro (la parte "musical" de la banda) y su tono exacto
   - volumen del ruido de banda (la parte "soplada": consonantes, platillos, etc.)
-El addon tiene esos 48 sonidos en loop y solo les cambia volumen/tono (SoundInstance, 26.60+).
-Formato: 3 caracteres base64 por banda (volumen tono, tono, volumen ruido) = 72 caracteres.
+Minecraft solo suena ~32 sonidos a la vez, así que se usan 28: 22 tonos (90-2400 Hz, la voz)
+y 6 ruidos (2800-6000 Hz: s, ch, platillos). El addon tiene esos 28 sonidos en loop y solo les cambia volumen/tono (SoundInstance, 26.60+).
+Formato: 3 caracteres base64 por banda (volumen tono, tono, volumen ruido) = 84 caracteres.
 """
 import numpy as np
 
 SR = 16000
 HOP = SR // 20           # 50 ms
 NFFT = 2048
-NB = 24
-F_LO, F_HI = 70.0, 7000.0
+NB = 28
+F_LO, F_HI = 90.0, 6000.0
+KIND = ["s"] * 22 + ["n"] * 6     # igual que en el addon (audio.js) y tools/make_sounds.py
 DB_RANGE = 48.0
 NOISE_GAIN = 0.5         # -6 dB al ruido (el 'shhh'); se cambia en vivo con 'ruido N' en la consola
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
@@ -38,7 +40,7 @@ class Analyzer:
         self.ref = 1e-3
 
     def frame(self, pcm):
-        """pcm: HOP muestras float32 [-1,1]. Devuelve la cadena de 72 caracteres."""
+        """pcm: HOP muestras float32 [-1,1]. Devuelve la cadena de 84 caracteres."""
         self.buf = np.concatenate([self.buf[len(pcm):], pcm])
         spec = np.abs(np.fft.rfft(self.buf * self.win)) ** 2
         sine, noise, pitch = np.zeros(NB), np.zeros(NB), np.ones(NB)
@@ -61,8 +63,10 @@ class Analyzer:
             f = (kk + float(np.clip(d, -0.5, 0.5))) * SR / NFFT
             pitch[b] = np.clip(f / CENTERS[b], P_LO, P_HI)
             amp = np.sqrt(e)
-            sine[b] = amp * tonal
-            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * NOISE_GAIN   # el ruido tapaba la voz (estática)
+            if KIND[b] == "s":
+                sine[b] = amp                            # toda la banda como un tono que sigue al pico
+            else:
+                noise[b] = amp * NOISE_GAIN              # agudos: ruido (s, ch); 'ruido N' lo ajusta
         top = max(sine.max(), noise.max())
         self.ref = max(top, self.ref * 0.995, 1e-4)        # control automático de volumen (sube rápido, baja lento)
 
