@@ -19,7 +19,7 @@ let last = new Int16Array(NB * 3).fill(-1);
 let disabled = false, lastMsg = 0, warned = false;
 
 function stopAll() {
-  for (const s of inst) { try { s.stop?.(); } catch { } }
+  for (const s of inst) { try { s.setVolume(0); } catch { } try { s.stop?.(); } catch { } }
   inst = [];
   last.fill(-1);
 }

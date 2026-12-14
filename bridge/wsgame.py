@@ -321,6 +321,7 @@ class GameLink:
             disp = np.zeros((n, 64, 3), np.float32)      # lo que el juego tiene en pantalla (empieza negro)
             shared["disp"] = disp
             last, rr, alast, asil = -1, 0, -1, True
+            a_t = asil_t = 0.0
             while True:
                 # audio primero (poco dato, 20 veces por segundo)
                 ra = self.player.get_audio(alast) if len(inflight) < self.max_inflight - 5 else None
@@ -330,12 +331,16 @@ class GameLink:
                     inflight[rid] = time.time()
                     await ws.send(c)
                     asil = False
-                elif self.player.paused and not asil:
+                    a_t = time.time()
+                elif (self.player.paused or time.time() - a_t > 0.4) and time.time() - asil_t > 0.5 \
+                        and len(inflight) < self.max_inflight - 5:
+                    # sin audio nuevo (pausa, cambiando de video, detenido): silencio cada 0.5 s
+                    # así los sonidos del juego se callan seguro y no queda el audio anterior de fondo
                     from audio import silence
                     rid, c = self._cmd("scriptevent yt:a " + silence())
                     inflight[rid] = time.time()
                     await ws.send(c)
-                    asil = True
+                    asil, asil_t = True, time.time()
                 now = time.time()
                 for k, t in list(inflight.items()):
                     if now - t > 5:
