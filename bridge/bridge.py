@@ -28,7 +28,10 @@ W, H = 256, 144
 PRUEBAS = {"p1": (1, 240, 1), "p2": (30, 240, 1), "p3": (60, 240, 1),
            "p4": (250, 2000, 1), "p5": (60, 240, 30),
            "p6": (120, 500, 1), "p7": (240, 1000, 1),          # ¿hasta qué largo aguanta?
-           "vel": (28, 240, 100)}                               # cuántos comandos por segundo aguanta
+           "vel": (28, 240, 100),
+           "p8": (60, 240, 1, True),                            # modo denso: 60 mosaicos en 240 letras chinas
+           "veld": (58, 240, 100, True),                        # velocidad en modo denso
+           "vel95": (28, 240, 100, False, 95)}                  # velocidad con más comandos en camino                               # cuántos comandos por segundo aguanta
 
 
 def base_dir():
@@ -352,6 +355,8 @@ def main():
     ap.add_argument("--retraso-audio", type=float, default=0.2, help="segundos que se atrasa el audio para ir con la imagen")
     ap.add_argument("--host", default="127.0.0.1", help="HTTP para BDS")
     ap.add_argument("--ws-puerto", type=int, default=3000, help="/connect para mundo local o Realm")
+    ap.add_argument("--denso", action="store_true", help="manda el doble de datos por comando (probar con p8 antes)")
+    ap.add_argument("--en-camino", type=int, default=60, help="comandos esperando respuesta (máx ~95)")
     ap.add_argument("--cifrado", action="store_true", help="usar WebSockets cifrados (si activas 'Requerir WebSockets cifrados')")
     a = ap.parse_args()
 
@@ -361,14 +366,15 @@ def main():
     player.audio_delay = a.retraso_audio
     srv = ThreadingHTTPServer((a.host, a.puerto), make_handler(player))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    link = GameLink(player, a.ws_puerto, a.max_mosaicos, a.cifrado)
+    link = GameLink(player, a.ws_puerto, a.max_mosaicos, a.cifrado, a.denso)
+    link.max_inflight = a.en_camino
     threading.Thread(target=link.run, daemon=True).start()
     print(f"yt-puente listo ({a.fps} fps)")
     print(f"  Mundo local / Realm: en el chat del juego escribe  /connect 127.0.0.1:{a.ws_puerto}")
     print(f"     (desde otro dispositivo usa la IP de esta PC en vez de 127.0.0.1)")
     print(f"  BDS: http://{a.host}:{a.puerto}")
     print("Pega un link de YouTube y Enter.  'pausa' / 'seguir' / '+' / '-' / 'stop', 'salir' para cerrar.")
-    print("Pruebas (con el juego conectado y SIN video): p1..p7, vel")
+    print("Pruebas (con el juego conectado y SIN video): p8, veld, vel95  (y p1..p7, vel)")
     try:
         while True:
             line = input("> ").strip()

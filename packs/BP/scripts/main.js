@@ -3,7 +3,7 @@
 // Comandos: /scriptevent yt:crear | yt:quitar | yt:espejo | yt:invertir | yt:info
 // Video: /scriptevent yt:play <link>   ·   /scriptevent yt:stop   (el puente lo lee como etiqueta)
 import { system, world } from "@minecraft/server";
-import { applyTiles, commonCommand, hasScreen, say, stats, statsText } from "./core.js";
+import { applyTiles, applyTilesWide, commonCommand, hasScreen, say, stats, statsText } from "./core.js";
 import { installUI } from "./ui.js";
 import { handleAudio, resetAudio } from "./audio.js";
 import { setOnScreenMoved } from "./core.js";
@@ -14,7 +14,9 @@ function handle(ev) {
   if (ev.id === "yt:a") { handleAudio(ev.message ?? ""); return; }
   if (ev.id === "yt:f") {
     if (!hasScreen()) return;
-    const m = ev.message;
+    let m = ev.message;
+    const wide = m.charCodeAt(0) === 87;   // "W" = modo denso
+    if (wide) m = m.slice(1);
     let pos = m.indexOf(";");
     if (pos < 0) return;
     const f = parseInt(m.slice(0, pos));
@@ -25,7 +27,8 @@ function handle(ev) {
       const first = parseInt(m.slice(pos + 1, colon));
       let next = m.indexOf(";", colon + 1);
       if (next < 0) next = m.length;
-      applyTiles(m, colon + 1, first, (next - colon - 1) >> 3);
+      if (wide) applyTilesWide(m, colon + 1, first, (next - colon - 1) >> 2);
+      else applyTiles(m, colon + 1, first, (next - colon - 1) >> 3);
       pos = next;
     }
     return;

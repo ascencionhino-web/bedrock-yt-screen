@@ -115,6 +115,22 @@ export function applyTiles(body, start, first, count) {
   }
 }
 
+// Modo denso: 4 caracteres Unicode (12 bits c/u desde U+4E00) por mosaico
+export function applyTilesWide(body, start, first, count) {
+  for (let k = 0; k < count; k++) {
+    const i = first + k;
+    const o = start + k * 4;
+    if (i >= N || o + 4 > body.length) break;
+    const c0 = body.charCodeAt(o) - 0x4E00, c1 = body.charCodeAt(o + 1) - 0x4E00;
+    const c2 = body.charCodeAt(o + 2) - 0x4E00, c3 = body.charCodeAt(o + 3) - 0x4E00;
+    const c = i * 3;
+    target[c] = c0 >> 2;
+    target[c + 1] = ((c0 & 3) << 16) | (c1 << 4) | (c2 >> 8);
+    target[c + 2] = ((c2 & 255) << 10) | (c3 >> 2);
+    if (!dirty[i]) { dirty[i] = 1; queue.push(i); }
+  }
+}
+
 system.runInterval(() => {
   let used = 0;
   while (qhead < queue.length && used < BUDGET) {

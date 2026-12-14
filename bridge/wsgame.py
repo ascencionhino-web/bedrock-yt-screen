@@ -153,29 +153,32 @@ def segments(prev, cur, full):
     return out
 
 
-def pack(frame_no, segs, MAX_MSG=None):
+def pack(frame_no, segs, MAX_MSG=None, W=8):
+    """Mete los tramos en mensajes de /scriptevent:  frame;inicio:datos;inicio:datos  (W letras por mosaico)"""
     MAX_MSG = MAX_MSG or globals()["MAX_MSG"]
-    """Mete los tramos en mensajes de /scriptevent:  frame;inicio:datos;inicio:datos"""
-    msgs, cur = [], f"{frame_no}"
+    head = f"W{frame_no}" if W == 4 else f"{frame_no}"
+    msgs, cur = [], head
     for start, data in segs:
         while data:
             room = MAX_MSG - len(cur) - len(f";{start}:")
-            take = (room // 8) * 8
+            take = (room // W) * W
             if take <= 0:
                 msgs.append(cur)
-                cur = f"{frame_no}"
+                cur = head
                 continue
             cur += f";{start}:{data[:take]}"
-            start += take // 8
+            start += take // W
             data = data[take:]
-    if cur != f"{frame_no}":
+    if cur != head:
         msgs.append(cur)
     return msgs
 
 
 class GameLink:
-    def __init__(self, player, port, max_tiles=576, use_crypto=False):
+    def __init__(self, player, port, max_tiles=576, use_crypto=False, dense=False):
         self.player, self.port, self.max_tiles = player, port, max_tiles
+        self.dense = dense
+        self.max_inflight = MAX_INFLIGHT
         self.use_crypto = use_crypto
         self.clients = 0
 
@@ -320,7 +323,7 @@ class GameLink:
             last, rr, alast, asil = -1, 0, -1, True
             while True:
                 # audio primero (poco dato, 20 veces por segundo)
-                ra = self.player.get_audio(alast) if len(inflight) < MAX_INFLIGHT - 5 else None
+                ra = self.player.get_audio(alast) if len(inflight) < self.max_inflight - 5 else None
                 if ra:
                     alast, adata = ra
                     rid, c = self._cmd("scriptevent yt:a " + adata)
@@ -338,7 +341,7 @@ class GameLink:
                     if now - t > 5:
                         inflight.pop(k, None)
                         mark_lost(k)
-                ok = len(inflight) < MAX_INFLIGHT - 10
+                ok = len(inflight) < self.max_inflight - 10
                 r = self.player.get_img(last) if ok else None
                 if r is None:
                     await asyncio.sleep(0.005)
@@ -352,7 +355,8 @@ class GameLink:
                 rr = (rr + REFRESH) % n
                 idx = np.unique(np.concatenate([cand, extra]))
                 p, a, b = enc.encode_arrays(img)
-                strs = enc.tile_strings(p[idx], a[idx], b[idx])
+                W = 4 if self.dense else 8
+                strs = (enc.wide_strings if self.dense else enc.tile_strings)(p[idx], a[idx], b[idx])
                 disp[idx] = enc.recon_tiles(p[idx], a[idx], b[idx])
                 segs, i = [], 0
                 while i < len(idx):                     # tramos de índices consecutivos
@@ -361,13 +365,13 @@ class GameLink:
                         j += 1
                     segs.append((int(idx[i]), "".join(strs[i:j + 1])))
                     i = j + 1
-                for m in pack(last, segs):
+                for m in pack(last, segs, None, W):
                     rid, c = self._cmd("scriptevent yt:f " + m)
                     inflight[rid] = time.time()
                     tl = []
-                    for seg in m.split(";")[1:]:
+                    for seg in m.split(";")[1:]:  # noqa
                         st0, dat = seg.split(":", 1)
-                        tl.extend(range(int(st0), int(st0) + len(dat) // 8))
+                        tl.extend(range(int(st0), int(st0) + len(dat) // W))
                     cmd_tiles[rid] = np.array(tl, int)
                     await ws.send(c)
 
@@ -414,7 +418,8 @@ class GameLink:
         self.handle_tags, self.pending_cmd = handle_tags, pending_cmd
         self.loop = asyncio.get_running_loop()
 
-        async def send_test(n, maxmsg, frames):
+        async def send_test(n, maxmsg, frames, wide=False, inflight_max=None):
+            lim = inflight_max or MAX_INFLIGHT
             enc = self.player.enc
             t_start = time.time()
             sent = 0
@@ -422,11 +427,11 @@ class GameLink:
                 p = np.random.randint(0, 1024, n)
                 a = np.random.randint(0, 262144, n)
                 b = np.random.randint(0, 262144, n)
-                data = enc._digits(p, a, b)
-                msgs = pack(900000 + f, [(0, data)], maxmsg)
+                data = "".join(enc.wide_strings(p, a, b)) if wide else enc._digits(p, a, b)
+                msgs = pack(900000 + f, [(0, data)], maxmsg, 4 if wide else 8)
                 print(f"    prueba: frame {f + 1}/{frames}, {n} mosaicos, {len(msgs)} comandos de hasta {maxmsg} letras")
                 for m in msgs:
-                    while len(inflight) >= MAX_INFLIGHT:
+                    while len(inflight) >= lim:
                         await asyncio.sleep(0.002)
                     rid, c = self._cmd("scriptevent yt:f " + m)
                     inflight[rid] = time.time()

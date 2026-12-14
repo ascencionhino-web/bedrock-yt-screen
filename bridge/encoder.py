@@ -61,6 +61,16 @@ class Encoder:
         al = self.cb[p][:, :, None]
         return rgb(a)[:, None, :] * (1 - al) + rgb(b)[:, None, :] * al
 
+    def wide_strings(self, p, a, b):
+        """Modo denso: 4 caracteres Unicode (12 bits c/u, desde U+4E00) por mosaico en vez de 8."""
+        p, a, b = (np.asarray(x, np.int64) for x in (p, a, b))
+        c0 = (p << 2) | (a >> 16)
+        c1 = (a >> 4) & 4095
+        c2 = ((a & 15) << 8) | (b >> 10)
+        c3 = (b & 1023) << 2
+        base = 0x4E00
+        return ["".join(chr(base + int(v)) for v in t) for t in zip(c0, c1, c2, c3)]
+
     def encode(self, img):
         return self._digits(*self.encode_arrays(img))
 
