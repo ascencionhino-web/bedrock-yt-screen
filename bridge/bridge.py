@@ -117,6 +117,9 @@ class Player:
         self.status = "detenido"
 
     def play(self, url, start=None):
+        mm = re.search(r"https?://\S+", url)          # quita basura antes del link (/, espacios, comillas)
+        if mm:
+            url = mm.group(0).strip('"\'')
         if start is None:                      # respeta ?t=194s / &t=3m14s del link
             m = re.search(r"[?&#]t=(?:(\d+)h)?(?:(\d+)m)?(\d+)s?\b", url)
             start = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + int(m.group(3))) if m else 0.0
