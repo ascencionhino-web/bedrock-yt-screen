@@ -19,6 +19,8 @@ P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 CENTERS = F_LO * (F_HI / F_LO) ** (np.arange(NB) / (NB - 1))
+# realce de voz: +6 dB entre ~300 y 3500 Hz (las voces se oían bajitas junto a la música), graves -3 dB
+VOICE_GAIN = np.where((CENTERS > 280) & (CENTERS < 3600), 2.0, np.where(CENTERS < 150, 0.7, 1.0))
 _RATIO = (F_HI / F_LO) ** (1 / (NB - 1))
 
 
@@ -65,12 +67,12 @@ class Analyzer:
                 d = 0.0
             f = (kk + float(np.clip(d, -0.5, 0.5))) * SR / NFFT
             pitch[b] = np.clip(f / CENTERS[b], P_LO, P_HI)
-            amp = np.sqrt(e)
+            amp = np.sqrt(e) * VOICE_GAIN[b]
             sine[b] = amp * tonal
             noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2))
         # suavizado: sube rápido, baja más lento (evita el "aleteo" a 20 Hz)
-        sine = np.maximum(sine, self.ps * 0.6)
-        noise = np.maximum(noise, self.pn * 0.6)
+        sine = np.maximum(sine, self.ps * 0.7)
+        noise = np.maximum(noise, self.pn * 0.7)
         self.ps, self.pn = sine, noise
         top = max(sine.max(), noise.max())
         self.ref = max(top, self.ref * 0.995, 1e-4)        # control automático de volumen (sube rápido, baja lento)
