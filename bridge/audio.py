@@ -15,6 +15,8 @@ NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
 NOISE_GAIN = 1.0         # ajuste elegido en el juego: Shhh 100
+AGC_RELEASE = 0.95       # por cuadro de 50 ms (antes 0.995)
+AGC_FLOOR = 0.1          # -20 dB
 BASS_GAIN = 1.5          # ajuste elegido en el juego: Graves 150
 TREBLE_GAIN = 3.0        # Agudos 300 (sin efecto con 15 bandas)
 VOICE_GAIN = 4.0         # Voz 400
@@ -39,6 +41,7 @@ class Analyzer:
                 idx = np.array([int(np.argmin(np.abs(freqs - fc)))])
             self.bins.append(idx)
         self.ref = 1e-3
+        self.peak_long = 1e-3
 
     def frame(self, pcm):
         """pcm: HOP muestras float32 [-1,1]. Devuelve la cadena de 72 caracteres."""
@@ -73,7 +76,11 @@ class Analyzer:
             sine[b] = amp * tonal
             noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * NOISE_GAIN   # barrita "Shhh" del juego
         top = max(sine.max(), noise.max())
-        self.ref = max(top, self.ref * 0.995, 1e-4)        # control automático de volumen (sube rápido, baja lento)
+        # control automático de volumen: se acomoda a lo fuerte al momento y en ~1 s vuelve a subir
+        # lo bajito (antes tardaba varios segundos y las voces bajas se perdían); nunca sube más de
+        # 20 dB sobre lo más fuerte reciente, para no inflar el ruido de fondo en silencios
+        self.peak_long = max(top, self.peak_long * 0.9995)
+        self.ref = max(top, self.ref * AGC_RELEASE, self.peak_long * AGC_FLOOR, 1e-4)
 
         def q_vol(x):
             db = 20 * np.log10(x / self.ref + 1e-9)
