@@ -96,22 +96,39 @@ class Player:
         try:
             self.status = "buscando video..."
             print(f"[>] {url}")
-            if os.path.exists(url):
-                video = audio = url
-            else:
-                video, audio = self._resolve(url)
-            if gen != self.gen:
-                return
             vf = (f"scale={W}:{H}:force_original_aspect_ratio=decrease,"
                   f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,fps={self.fps}")
-            cmd = [tool("ffmpeg"), "-loglevel", "error", "-re", "-i", video, "-an", "-vf", vf,
-                   "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
-            vp = subprocess.Popen(cmd, stdout=subprocess.PIPE, creationflags=NOWIN)
-            self.procs.append(vp)
+            ffmpeg_out = ["-an", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+            if os.path.exists(url):
+                vp = subprocess.Popen([tool("ffmpeg"), "-loglevel", "error", "-re", "-i", url] + ffmpeg_out,
+                                      stdout=subprocess.PIPE, creationflags=NOWIN)
+                self.procs.append(vp)
+                audio_cmd = [tool("ffplay"), "-nodisp", "-autoexit", "-loglevel", "quiet", "-vn", "-i", url]
+                audio_in = None
+            else:
+                # yt-dlp descarga el video y se lo pasa a ffmpeg (aguanta mejor los cortes de YouTube)
+                ytdlp = tool("yt-dlp")
+                base = [ytdlp, "--no-playlist", "--no-warnings", "-q", "--no-part", "-o", "-"]
+                yv = subprocess.Popen(base + ["-f", "bv*[height<=480]/best[height<=480]/best", url],
+                                      stdout=subprocess.PIPE, creationflags=NOWIN)
+                self.procs.append(yv)
+                vp = subprocess.Popen([tool("ffmpeg"), "-loglevel", "error", "-re", "-i", "pipe:0"] + ffmpeg_out,
+                                      stdin=yv.stdout, stdout=subprocess.PIPE, creationflags=NOWIN)
+                yv.stdout.close()
+                self.procs.append(vp)
+                audio_cmd = [tool("ffplay"), "-nodisp", "-autoexit", "-loglevel", "quiet", "-vn", "-i", "pipe:0"]
+                audio_in = base + ["-f", "ba/best", url]
+            if gen != self.gen:
+                return
             ffplay = tool("ffplay") if self.audio else None
             if ffplay:
-                ap = subprocess.Popen([ffplay, "-nodisp", "-autoexit", "-loglevel", "quiet", "-vn", "-i", audio],
-                                      creationflags=NOWIN)
+                if audio_in:
+                    ya = subprocess.Popen(audio_in, stdout=subprocess.PIPE, creationflags=NOWIN)
+                    self.procs.append(ya)
+                    ap = subprocess.Popen(audio_cmd, stdin=ya.stdout, creationflags=NOWIN)
+                    ya.stdout.close()
+                else:
+                    ap = subprocess.Popen(audio_cmd, creationflags=NOWIN)
                 self.procs.append(ap)
             self.status = "reproduciendo"
             size = W * H * 3
