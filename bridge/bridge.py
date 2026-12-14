@@ -199,6 +199,7 @@ def main():
     ap.add_argument("--sin-audio", action="store_true")
     ap.add_argument("--host", default="127.0.0.1", help="HTTP para BDS")
     ap.add_argument("--ws-puerto", type=int, default=3000, help="/connect para mundo local o Realm")
+    ap.add_argument("--cifrado", action="store_true", help="usar WebSockets cifrados (si activas 'Requerir WebSockets cifrados')")
     a = ap.parse_args()
 
     os.environ["PATH"] = base_dir() + os.pathsep + os.environ.get("PATH", "")   # deno para yt-dlp
@@ -206,7 +207,7 @@ def main():
     player = Player(enc, a.fps, not a.sin_audio)
     srv = ThreadingHTTPServer((a.host, a.puerto), make_handler(player))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    threading.Thread(target=GameLink(player, a.ws_puerto, a.max_mosaicos).run, daemon=True).start()
+    threading.Thread(target=GameLink(player, a.ws_puerto, a.max_mosaicos, a.cifrado).run, daemon=True).start()
     print(f"yt-puente listo ({a.fps} fps)")
     print(f"  Mundo local / Realm: en el chat del juego escribe  /connect 127.0.0.1:{a.ws_puerto}")
     print(f"     (desde otro dispositivo usa la IP de esta PC en vez de 127.0.0.1)")
