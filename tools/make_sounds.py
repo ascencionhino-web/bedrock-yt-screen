@@ -55,7 +55,14 @@ def main():
     t1 = np.arange(SR) / SR
     for i, midi in enumerate(range(28, 119)):
         f = round(440.0 * 2 ** ((midi - 69) / 12))
-        write_ogg(os.path.join(out, f"m{i}.ogg"), np.sin(2 * np.pi * f * t1 + rng.uniform(0, 2 * np.pi)) * 0.7)   # +6 dB: con 10 notas sonaba bajito
+        ph = rng.uniform(0, 2 * np.pi)
+        x = np.sin(2 * np.pi * f * t1 + ph)
+        if f < 150:
+            # truco de bocinas chicas: el 2º y 3º armónico hacen que el oído "oiga" el grave
+            # aunque la bocina del cel no lo pueda sonar
+            x = x + 0.6 * np.sin(2 * np.pi * 2 * f * t1 + 2 * ph) + 0.35 * np.sin(2 * np.pi * 3 * f * t1 + 3 * ph)
+            x *= 1 / np.max(np.abs(x))
+        write_ogg(os.path.join(out, f"m{i}.ogg"), x * 0.7)   # +6 dB: con 10 notas sonaba bajito
         defs[f"yt.m{i}"] = {"category": "record", "min_distance": 24.0, "max_distance": 64.0,
                             "sounds": [{"name": f"sounds/yt/m{i}", "stream": False, "volume": 1.0, "load_on_low_memory": True}]}
     edges = np.geomspace(300, 7900, 13)
