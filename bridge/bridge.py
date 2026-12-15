@@ -13,6 +13,10 @@ import shutil
 import subprocess
 import sys
 import threading
+try:
+    from _version import VERSION
+except Exception:
+    VERSION = ""
 import queue
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -425,7 +429,7 @@ def main():
     link = GameLink(player, a.ws_puerto, a.max_mosaicos, a.cifrado, a.denso)
     link.max_inflight = a.en_camino
     threading.Thread(target=link.run, daemon=True).start()
-    print(f"yt-puente listo ({a.fps} fps)")
+    print(f"yt-puente {VERSION} listo ({a.fps} fps)")
     print(f"  Mundo local / Realm: en el chat del juego escribe  /connect 127.0.0.1:{a.ws_puerto}")
     print(f"     (desde otro dispositivo usa la IP de esta PC en vez de 127.0.0.1)")
     print(f"  BDS: http://{a.host}:{a.puerto}")

@@ -43,11 +43,14 @@ bds["dependencies"] = [bpm["dependencies"][0],
     {"module_name": "@minecraft/server-net", "version": "1.0.0-beta"},
     {"module_name": "@minecraft/server-admin", "version": "1.0.0-beta"}]
 
-with zipfile.ZipFile(os.path.join(OUT, "pantalla-youtube.mcaddon"), "w", zipfile.ZIP_DEFLATED) as z:
+VER = "v" + ".".join(str(x) for x in json.load(open(os.path.join(ROOT, "packs", "BP", "manifest.json")))["header"]["version"])
+open(os.path.join(OUT, "VERSION.txt"), "w").write(VER)
+open(os.path.join(ROOT, "bridge", "_version.py"), "w").write(f"VERSION = {VER!r}\n")   # el exe muestra su versión
+with zipfile.ZipFile(os.path.join(OUT, f"pantalla-youtube-{VER}.mcaddon"), "w", zipfile.ZIP_DEFLATED) as z:
     add_pack(z, BP, "pantalla_youtube_bp")
     add_pack(z, RP, "pantalla_youtube_rp")
 
-with zipfile.ZipFile(os.path.join(OUT, "pantalla-youtube-BDS.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(os.path.join(OUT, f"pantalla-youtube-BDS-{VER}.zip"), "w", zipfile.ZIP_DEFLATED) as z:
     add_pack(z, BP, "behavior_packs/pantalla_youtube_bds_bp", bds)
     add_pack(z, RP, "resource_packs/pantalla_youtube_rp")
     z.write(os.path.join(ROOT, "bds", "permissions.json"), "config/default/permissions.json")

@@ -46,11 +46,14 @@ jobs:
 
       - name: Zip del puente
         shell: pwsh
-        run: Compress-Archive -Path dist/* -DestinationPath out/yt-puente-windows.zip
+        run: |
+          $v = Get-Content out/VERSION.txt
+          Compress-Archive -Path dist/* -DestinationPath "out/yt-puente-windows-$v.zip"
+          "VER=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - uses: actions/upload-artifact@v4
         with:
-          name: pantalla-youtube
+          name: pantalla-youtube-${{ env.VER }}
           path: out/*
 
       - name: Release (solo con tag v*)
