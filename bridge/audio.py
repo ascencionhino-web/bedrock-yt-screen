@@ -14,7 +14,7 @@ NFFT = 2048
 NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
-NOISE_GAIN = 1.2         # ajuste elegido en el juego: Shhh 100
+NOISE_GAIN = 0.0         # ajuste elegido: Shhh 0 (sin estática en los agudos del calibrado)
 COMPRESS = 0.75          # 1 = sin comprimir; 0.75 = lo que estaba 20 dB abajo queda 15 dB abajo
 AGC_RELEASE = 0.95       # por cuadro de 50 ms (antes 0.995)
 AGC_FLOOR = 0.1          # -20 dB
