@@ -26,8 +26,6 @@ MODE = "tonos"           # "tonos" (el de antes) o "notas" (prueba: notas fijas)
 # Calibrado contra YouTube (grabación real de Minecraft vs original): el modo tonos con 6 "shhh" de agudos
 # (1274-7887 Hz), las 8 bandas graves solo como tono, y el volumen de cada franja igualado al original.
 CALIBRADO = True
-HISS_GATE = -36.0        # dB: agudos más bajos que esto se apagan
-HISS_STEADY = 0.85       # cuánto del fondo parejo de agudos se quita (0 = nada, 1 = todo)
 CAL_GT = [0.559, 0.461, 0.469, 0.58, 0.597, 0.48, 0.728, 1.109, 0.759, 0.834, 0.914, 0.988, 0.831, 1.016, 1.129]   # 15 bandas de tono
 CAL_GH = [0.633, 0.465, 0.379, 0.378, 0.432, 0.478]                     # 6 ruidos de agudos
 CAL_EDGES = np.array([1274.0, 2021.9, 2655.4, 3487.4, 4580.1, 6015.2, 7900.0])
@@ -156,19 +154,7 @@ class Analyzer:
         qp = np.clip(np.round(np.log(pitch / P_LO) / np.log(P_HI / P_LO) * 63), 0, 63).astype(int)
         out = "".join(B64[qs[i]] + B64[qp[i]] + B64[qn[i]] for i in range(NB))
         if CALIBRADO:
-            # agudos al revés que lo demás: lo bajito se apaga (era la estática de fondo) y solo
-            # suenan los agudos fuertes (s, ch, t); así no suena bajo el agua ni a radio mal sintonizado
-            # quita la parte pareja (fondo constante = estática) y deja los golpes cortos (consonantes)
-            if not hasattr(self, "hiss_avg"):
-                self.hiss_avg = hiss.copy()
-            steady = self.hiss_avg.copy()
-            self.hiss_avg = self.hiss_avg * 0.9 + hiss * 0.1           # promedio de ~0.5 s
-            hiss = np.maximum(hiss - HISS_STEADY * steady, 0.0)
-            def q_hiss(x):
-                db = 20 * np.log10(x / self.ref + 1e-9)
-                db = np.where(db < HISS_GATE, -99, db)
-                return np.where(db < -DB_RANGE, 0, np.clip(np.round((db + DB_RANGE) / DB_RANGE * 63), 1, 63)).astype(int)
-            out += "".join(B64[v] for v in q_hiss(hiss))       # 72 + 6 = 78 caracteres
+            out += "".join(B64[v] for v in q_vol(hiss))       # 72 + 6 = 78 caracteres
         return out
 
 
