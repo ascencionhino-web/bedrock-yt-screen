@@ -400,7 +400,7 @@ def make_handler(player):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--puerto", type=int, default=8787)
-    ap.add_argument("--fps", type=int, default=15)
+    ap.add_argument("--fps", type=int, default=12)
     ap.add_argument("--max-mosaicos", type=int, default=576,
                     help="mundo local: máximo de mosaicos que cambian por frame (baja si el juego se traba)")
     ap.add_argument("--audio-pc", action="store_true", help="también sonar el audio en esta PC")
@@ -450,9 +450,6 @@ def main():
                 print("[=] -10 s" if player.seek(-10) else "[!] no hay video")
             elif line in ("seguir", "c"):
                 print("[=] continúa" if player.resume() else "[!] no está en pausa")
-            elif line == "sinvideo":
-                player.no_video = not getattr(player, "no_video", False)
-                print("[=] video", "APAGADO: solo se manda el audio (prueba)" if player.no_video else "prendido otra vez")
             elif line.startswith("cola"):
                 try:
                     v = float(line.split()[1])
@@ -477,7 +474,7 @@ def main():
             elif re.search(r"https?://|youtu", line):
                 player.play(line)
             else:
-                print("[?] no entendí. Pega un link de YouTube o escribe: pausa, seguir, +, -, stop, sinvideo, salir")
+                print("[?] no entendí. Pega un link de YouTube o escribe: pausa, seguir, +, -, stop, salir")
     except EOFError:            # sin consola: seguir sirviendo
         try:
             while True:

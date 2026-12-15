@@ -65,13 +65,13 @@ export function installUI(handle) {
     const g = (k, d) => Number(world.getDynamicProperty(k) ?? d);
     const f = await new ModalFormData()
       .title("Ajustes de audio")
-      .toggle("Calibrado a YouTube (con agudos; ignora Graves/Voz; Shhh solo baja la estática, 120 = exacto)", { defaultValue: g("yt:cal", 1) === 1 })
+      .toggle("Calibrado a YouTube (con agudos; ignora Graves/Voz/Shhh)", { defaultValue: g("yt:cal", 1) === 1 })
       .toggle("Modo notas (prueba)  -  apagado = modo de antes", { defaultValue: g("yt:modo2", 0) === 1 })
       .slider("Notas a la vez (solo modo notas)", 8, 24, { valueStep: 1, defaultValue: g("yt:notas", 10) })
       .slider("Graves (bajo, bombo)", 0, 300, { valueStep: 25, defaultValue: g("yt:gra", 300) })
       .slider("Voz fina (0 a 50, de 1 en 1)", 0, 50, { valueStep: 1, defaultValue: Math.min(50, g("yt:voz", 25)) })
       .slider("Voz alta (50 = usar la fina; más = de 25 en 25)", 50, 400, { valueStep: 25, defaultValue: Math.max(50, g("yt:voz", 25)) })
-      .slider("Shhh (textura de la voz y agudos)", 0, 300, { valueStep: 10, defaultValue: g("yt:shh", 100) })
+      .slider("Shhh (textura de la voz y agudos)", 0, 300, { valueStep: 10, defaultValue: g("yt:shh", 120) })
       .toggle("Shhh en la voz (apagado = como cuando elegiste tus números)", { defaultValue: g("yt:shv", 0) === 1 })
       .show(player);
     if (f.canceled) return;
@@ -102,7 +102,6 @@ export function installUI(handle) {
       .button("Voltear cuadritos (espejo)")
       .button("Invertir imagen")
       .button("Ajustes de audio")
-      .button(`Velocidad: ${Number(world.getDynamicProperty("yt:fps") ?? 15)} fps (tocar para cambiar a ${Number(world.getDynamicProperty("yt:fps") ?? 15) === 15 ? 20 : 15})`)
       .show(player);
     if (r.canceled) return;
     if (r.selection === 0) await connectForm(player);
@@ -112,13 +111,6 @@ export function installUI(handle) {
     else if (r.selection === 4) run(player, "yt:espejo");
     else if (r.selection === 5) run(player, "yt:invertir");
     else if (r.selection === 6) await soundForm(player);
-    else if (r.selection === 7) {
-      const nf = Number(world.getDynamicProperty("yt:fps") ?? 15) === 15 ? 20 : 15;
-      world.setDynamicProperty("yt:fps", nf);
-      for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
-      player.addTag(`ytq_set_f${nf}`);
-      player.sendMessage(`§b[YT]§r Velocidad: ${nf} fps${nf === 20 ? " (más fluido, puede trabarse en escenas rápidas)" : " (más estable)"}`);
-    }
   }
 
   // Menú del objeto Control: solo poner y quitar la pantalla
