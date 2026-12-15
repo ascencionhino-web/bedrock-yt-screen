@@ -346,7 +346,7 @@ class GameLink:
                     if now - t > 5:
                         inflight.pop(k, None)
                         mark_lost(k)
-                ok = len(inflight) < self.max_inflight - 10 and not getattr(self.player, "no_video", False)
+                ok = len(inflight) < self.max_inflight - 25 and not getattr(self.player, "no_video", False)   # deja lugar al audio
                 r = self.player.get_img(last) if ok else None
                 if r is None:
                     await asyncio.sleep(0.005)

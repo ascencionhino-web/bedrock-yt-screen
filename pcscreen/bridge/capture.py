@@ -227,14 +227,21 @@ class CapturePlayer:
         an = audiomod.Analyzer()
         try:
             with mic.recorder(samplerate=audiomod.SR, channels=1, blocksize=audiomod.HOP) as rec:
+                pend = np.zeros(0, np.float32)
                 while True:
-                    data = rec.record(numframes=audiomod.HOP)
-                    if self.status != "reproduciendo":
-                        continue
-                    s = an.frame(np.asarray(data, np.float32).reshape(-1)[:audiomod.HOP])
-                    with self.lock:
-                        self.aframe_no += 1
-                        self.aframe = s
+                    data = np.asarray(rec.record(numframes=audiomod.HOP), np.float32).reshape(-1)
+                    pend = np.concatenate([pend, data])
+                    # si se juntaron pedacitos (la PC se ocupó), brincar al más nuevo: así no se alenta
+                    if len(pend) > audiomod.HOP * 3:
+                        pend = pend[-audiomod.HOP:]
+                    while len(pend) >= audiomod.HOP:
+                        chunk, pend = pend[:audiomod.HOP], pend[audiomod.HOP:]
+                        if self.status != "reproduciendo":
+                            continue
+                        s = an.frame(chunk)
+                        with self.lock:
+                            self.aframe_no += 1
+                            self.aframe = s
         except Exception as e:
             print("[!] audio de la PC:", e)
 
