@@ -1,0 +1,101 @@
+{
+ "format_version": "1.10.0",
+ "render_controllers": {
+  "controller.render.pc_tile_base": {
+   "geometry": "Geometry.base",
+   "materials": [
+    {
+     "*": "Material.base"
+    }
+   ],
+   "textures": [
+    "Texture.white"
+   ],
+   "ignore_lighting": true,
+   "overlay_color": {
+    "r": "math.floor(q.property('pc:a') / 4096) / 63",
+    "g": "math.mod(math.floor(q.property('pc:a') / 64), 64) / 63",
+    "b": "math.mod(q.property('pc:a'), 64) / 63",
+    "a": "1.0"
+   }
+  },
+  "controller.render.pc_tile_top": {
+   "arrays": {
+    "geometries": {
+     "Array.top": [
+      "Geometry.top",
+      "Geometry.top_m"
+     ]
+    }
+   },
+   "geometry": "Array.top[q.property('pc:m')]",
+   "materials": [
+    {
+     "*": "Material.top"
+    }
+   ],
+   "textures": [
+    "Texture.atlas"
+   ],
+   "ignore_lighting": true,
+   "uv_anim": {
+    "offset": [
+     "math.mod(q.property('pc:p'), 32) / 32",
+     "math.floor(q.property('pc:p') / 32) / 32"
+    ],
+    "scale": [
+     1.0,
+     1.0
+    ]
+   },
+   "overlay_color": {
+    "r": "math.floor(q.property('pc:b') / 4096) / 63",
+    "g": "math.mod(math.floor(q.property('pc:b') / 64), 64) / 63",
+    "b": "math.mod(q.property('pc:b'), 64) / 63",
+    "a": "1.0"
+   }
+  },
+  "controller.render.pc_boton": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "ignore_lighting": true,
+   "uv_anim": {
+    "offset": [
+     "q.property('pc:k') / 5",
+     "0"
+    ],
+    "scale": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "controller.render.pc_tile_crt": {
+   "arrays": {
+    "geometries": {
+     "Array.crt": [
+      "Geometry.empty",
+      "Geometry.crt"
+     ]
+    }
+   },
+   "geometry": "Array.crt[q.property('pc:c')]",
+   "materials": [
+    {
+     "*": "Material.crt"
+    }
+   ],
+   "textures": [
+    "Texture.crt"
+   ],
+   "ignore_lighting": true
+  }
+ }
+}

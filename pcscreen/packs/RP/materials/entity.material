@@ -1,0 +1,17 @@
+{
+ "materials": {
+  "version": "1.0.0",
+  "pc_tile_base:entity": {},
+  "pc_tile_top:entity_alphablend": {
+   "+defines": [
+    "USE_UV_ANIM"
+   ]
+  },
+  "pc_boton:entity_alphatest": {
+   "+defines": [
+    "USE_UV_ANIM"
+   ]
+  },
+  "pc_tile_crt:entity_alphablend": {}
+ }
+}

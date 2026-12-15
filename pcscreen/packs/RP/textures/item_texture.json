@@ -1,0 +1,7 @@
+{
+  "resource_pack_name": "pantalla_youtube",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "pc_control": { "textures": "textures/items/pc_control" }
+  }
+}

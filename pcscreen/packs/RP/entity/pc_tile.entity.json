@@ -1,0 +1,38 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pc:tile",
+      "materials": {
+        "base": "pc_tile_base",
+        "top": "pc_tile_top",
+        "crt": "pc_tile_crt"
+      },
+      "textures": {
+        "white": "textures/entity/pc_white",
+        "atlas": "textures/entity/pc_atlas",
+        "crt": "textures/entity/pc_crt"
+      },
+      "geometry": {
+        "base": "geometry.pc_tile_base",
+        "top": "geometry.pc_tile_top",
+        "top_m": "geometry.pc_tile_top_m",
+        "crt": "geometry.pc_tile_crt",
+        "empty": "geometry.pc_empty"
+      },
+      "animations": {
+        "rot": "animation.pc_tile.rot"
+      },
+      "scripts": {
+        "animate": [
+          "rot"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.pc_tile_base",
+        "controller.render.pc_tile_top",
+        "controller.render.pc_tile_crt"
+      ]
+    }
+  }
+}

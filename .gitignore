@@ -8,3 +8,7 @@ bridge/codebook.npy
 packs/RP/textures/entity/yt_atlas.png
 packs/RP/textures/entity/yt_white.png
 bridge/_version.py
+pcscreen/bridge/codebook.npy
+pcscreen/bridge/_version.py
+pcscreen/packs/RP/textures/entity/pc_atlas.png
+pcscreen/packs/RP/textures/entity/pc_white.png

@@ -1,0 +1,35 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.pc_tile.rot": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "rotation": [
+            0,
+            "q.property('pc:r') * 90",
+            0
+          ],
+          "scale": [
+            "(q.property('pc:s') == 0 ? 0.125 : (q.property('pc:s') == 1 ? 0.5 : (q.property('pc:s') == 3 ? 2.0 : 1.0)))",
+            "(q.property('pc:s') == 0 ? 0.125 : (q.property('pc:s') == 1 ? 0.5 : (q.property('pc:s') == 3 ? 2.0 : 1.0)))",
+            1.0
+          ]
+        }
+      }
+    },
+    "animation.pc_boton.rot": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "rotation": [
+            0,
+            "q.property('pc:r') * 90",
+            0
+          ],
+          "scale": "q.property('pc:s') == 0 ? 0.4 : 1.0"
+        }
+      }
+    }
+  }
+}

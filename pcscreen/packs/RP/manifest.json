@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Pantalla PC (recursos)",
+    "description": "Texturas y modelo de la pantalla de YouTube.",
+    "uuid": "663ceb61-b8eb-41c8-bc35-14931aa8db37",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "ca4378fc-1fde-4d28-8f6d-6c7a3fcddaa5",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

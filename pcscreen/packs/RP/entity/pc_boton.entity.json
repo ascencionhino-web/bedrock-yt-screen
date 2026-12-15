@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pc:boton",
+      "materials": {
+        "default": "pc_boton"
+      },
+      "textures": {
+        "default": "textures/entity/pc_botones"
+      },
+      "geometry": {
+        "default": "geometry.pc_boton"
+      },
+      "animations": {
+        "rot": "animation.pc_boton.rot"
+      },
+      "scripts": {
+        "animate": [
+          "rot"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.pc_boton"
+      ]
+    }
+  }
+}
