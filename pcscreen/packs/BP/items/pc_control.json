@@ -4,7 +4,7 @@
     "description": { "identifier": "pc:control", "menu_category": { "category": "equipment" } },
     "components": {
       "minecraft:icon": "pc_control",
-      "minecraft:display_name": { "value": "Control YouTube" },
+      "minecraft:display_name": { "value": "Control PC" },
       "minecraft:max_stack_size": 1,
       "minecraft:hand_equipped": true
     }

@@ -2041,6 +2041,19 @@
      "load_on_low_memory": true
     }
    ]
+  },
+  "pc.vinilo": {
+   "category": "record",
+   "min_distance": 24.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/pc/vinilo",
+     "stream": false,
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
   }
  }
 }
