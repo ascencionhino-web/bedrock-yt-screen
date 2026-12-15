@@ -14,7 +14,7 @@ NFFT = 2048
 NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
-NOISE_GAIN = 0.0         # ajuste elegido: Shhh 0 (sin estática en los agudos del calibrado)
+NOISE_GAIN = 1.2         # Shhh 120 = agudos del calibrado a su volumen (opción A)
 COMPRESS = 0.75          # 1 = sin comprimir; 0.75 = lo que estaba 20 dB abajo queda 15 dB abajo
 AGC_RELEASE = 0.95       # por cuadro de 50 ms (antes 0.995)
 AGC_FLOOR = 0.1          # -20 dB
@@ -139,7 +139,7 @@ class Analyzer:
             sc = np.abs(np.fft.rfft(self.buf[-(NFFT // 2):] * self.win_c)) ** 2 * 2
             # 120 en la barrita Shhh = calibrado exacto; menos = menos estática en los agudos
             hiss = np.array([np.sqrt(sc[m].sum()) for m in self.cbins]) * 1.2 * 0.55 * np.array(CAL_GH) * (NOISE_GAIN / 1.2)
-        top = max(sine.max(), noise.max(), hiss.max() if len(hiss) else 0)
+        top = max(sine.max(), noise.max())       # los agudos no mueven el volumen general (como en la simulación)
         # control automático de volumen: se acomoda a lo fuerte al momento y en ~1 s vuelve a subir
         # lo bajito (antes tardaba varios segundos y las voces bajas se perdían); nunca sube más de
         # 20 dB sobre lo más fuerte reciente, para no inflar el ruido de fondo en silencios
@@ -154,7 +154,12 @@ class Analyzer:
         qp = np.clip(np.round(np.log(pitch / P_LO) / np.log(P_HI / P_LO) * 63), 0, 63).astype(int)
         out = "".join(B64[qs[i]] + B64[qp[i]] + B64[qn[i]] for i in range(NB))
         if CALIBRADO:
-            out += "".join(B64[v] for v in q_vol(hiss))       # 72 + 6 = 78 caracteres
+            # opción A: los agudos van a su volumen natural, SIN la compresión que sube lo bajito
+            # (al comprimirlos, el fondo de agudos se inflaba y sonaba a estática)
+            def q_hiss(x):
+                db = 20 * np.log10(x / self.ref + 1e-9)
+                return np.where(db < -DB_RANGE, 0, np.clip(np.round((db + DB_RANGE) / DB_RANGE * 63), 1, 63)).astype(int)
+            out += "".join(B64[v] for v in q_hiss(hiss))       # 72 + 6 = 78 caracteres
         return out
 
 
