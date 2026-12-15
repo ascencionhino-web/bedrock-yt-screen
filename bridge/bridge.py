@@ -450,6 +450,9 @@ def main():
                 print("[=] -10 s" if player.seek(-10) else "[!] no hay video")
             elif line in ("seguir", "c"):
                 print("[=] continúa" if player.resume() else "[!] no está en pausa")
+            elif line == "sinvideo":
+                player.no_video = not getattr(player, "no_video", False)
+                print("[=] video", "APAGADO: solo se manda el audio (prueba)" if player.no_video else "prendido otra vez")
             elif line.startswith("cola"):
                 try:
                     v = float(line.split()[1])
@@ -474,7 +477,7 @@ def main():
             elif re.search(r"https?://|youtu", line):
                 player.play(line)
             else:
-                print("[?] no entendí. Pega un link de YouTube o escribe: pausa, seguir, +, -, stop, salir")
+                print("[?] no entendí. Pega un link de YouTube o escribe: pausa, seguir, +, -, stop, sinvideo, salir")
     except EOFError:            # sin consola: seguir sirviendo
         try:
             while True:
