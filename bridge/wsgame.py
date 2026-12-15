@@ -424,6 +424,7 @@ class GameLink:
                         elif k == "v": am.VOICE_GAIN = n / 100
                         elif k == "g": am.BASS_GAIN = n / 100
                         elif k == "m": am.MODE = "notas" if n else "tonos"
+                        elif k == "w": am.NOISE_VOICE = bool(n)
                         elif k == "n": am.NOTES_MAX = max(4, min(24, n))
                         elif k == "a": am.TREBLE_GAIN = n / 100
                     print(f"[=] audio: graves {getattr(am,'BASS_GAIN',1)*100:.0f}  voz {getattr(am,'VOICE_GAIN',1)*100:.0f}  agudos {getattr(am,'TREBLE_GAIN',1)*100:.0f}  shhh {getattr(am,'NOISE_GAIN',1)*100:.0f}  modo {am.MODE} ({am.NOTES_MAX} notas)")

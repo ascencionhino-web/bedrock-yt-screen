@@ -68,15 +68,18 @@ export function installUI(handle) {
       .slider("Voz fina (0 a 50, de 1 en 1)", 0, 50, { valueStep: 1, defaultValue: Math.min(50, g("yt:voz", 25)) })
       .slider("Voz alta (50 = usar la fina; más = de 25 en 25)", 50, 400, { valueStep: 25, defaultValue: Math.max(50, g("yt:voz", 25)) })
       .slider("Shhh (textura de la voz y agudos)", 0, 300, { valueStep: 10, defaultValue: g("yt:shh", 120) })
+      .toggle("Shhh en la voz (apagado = como cuando elegiste tus números)", { defaultValue: g("yt:shv", 0) === 1 })
       .show(player);
     if (f.canceled) return;
     const v = f.formValues ?? [];
     const modo = v[0] ? 1 : 0, notas = Number(v[1]), gra = Number(v[2]), shh = Number(v[5]);
     const voz = Number(v[4]) > 50 ? Number(v[4]) : Number(v[3]);
+    const shv = v[6] ? 1 : 0;
+    world.setDynamicProperty("yt:shv", shv);
     world.setDynamicProperty("yt:modo", modo); world.setDynamicProperty("yt:notas", notas);
     world.setDynamicProperty("yt:gra", gra); world.setDynamicProperty("yt:voz", voz); world.setDynamicProperty("yt:shh", shh);
     for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
-    player.addTag(`ytq_set_m${modo}_n${notas}_g${gra}_v${voz}_r${shh}`);
+    player.addTag(`ytq_set_m${modo}_n${notas}_g${gra}_v${voz}_r${shh}_w${shv}`);
     player.sendMessage(`§b[YT]§r Audio: ${modo ? "notas" : "modo de antes"}, ${notas} notas, graves ${gra}, voz ${voz}, shhh ${shh}`);
   }
 

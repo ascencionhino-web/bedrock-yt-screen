@@ -25,6 +25,7 @@ P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
 MODE = "notas"           # "notas" (prueba: 91 notas fijas, suenan las 20 más fuertes + 6 ruidos) o "tonos"
 NOTE_MIDI = np.arange(28, 119)                    # 91 notas, 41 Hz a 7.4 kHz (igual que tools/make_sounds.py)
 NOTE_F = 440.0 * 2 ** ((NOTE_MIDI - 69) / 12)
+NOISE_VOICE = False      # "Shhh en la voz" (300-2500 Hz); apagado = como cuando se eligió el ajuste
 NOTES_MAX = 10           # ajuste elegido en el juego
 NOISE_EDGES = np.geomspace(300, 7900, 13)         # 12 ruidos: voz (300-2500 Hz) y agudos (la voz se entiende por el 'shhh')
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -73,6 +74,8 @@ class Analyzer:
             self.hbins_s = [np.where((frs >= l) & (frs < h))[0] for l, h in zip(NOISE_EDGES[:-1], NOISE_EDGES[1:])]
         spec_s = np.abs(np.fft.rfft(self.buf[-(NFFT // 2):] * self.win_s)) ** 2 * 2   # *2: misma escala que la larga
         hiss = np.array([np.sqrt(spec_s[m].sum()) for m in self.hbins_s]) * NOISE_GAIN
+        if not NOISE_VOICE:
+            hiss[NOISE_EDGES[1:] <= 2600] = 0        # como la 0.7.3: "shhh" solo en los agudos
         top = max(notes.max(), hiss.max())
         self.peak_long = max(top, self.peak_long * 0.9995)
         self.ref = max(top, self.ref * AGC_RELEASE, self.peak_long * AGC_FLOOR, 1e-4)
