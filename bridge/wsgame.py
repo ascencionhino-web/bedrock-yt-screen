@@ -428,6 +428,14 @@ class GameLink:
                         elif k == "n": am.NOTES_MAX = max(4, min(24, n))
                         elif k == "a": am.TREBLE_GAIN = n / 100
                         elif k == "y": am.CALIBRADO = bool(n)
+                        elif k == "f" and n in (10, 12, 15, 18, 20) and n != self.player.fps:
+                            pl = self.player
+                            playing = getattr(pl, "url", None) and pl.status in ("reproduciendo", "pausado")
+                            pos = pl.position() if playing else 0.0
+                            pl.fps = n
+                            print(f"[=] velocidad: {n} fps")
+                            if playing:
+                                pl.play(pl.url, pos)            # sigue desde donde iba, ya a la nueva velocidad
                     print(f"[=] audio: graves {getattr(am,'BASS_GAIN',1)*100:.0f}  voz {getattr(am,'VOICE_GAIN',1)*100:.0f}  agudos {getattr(am,'TREBLE_GAIN',1)*100:.0f}  shhh {getattr(am,'NOISE_GAIN',1)*100:.0f}  modo {am.MODE} ({am.NOTES_MAX} notas)  calibrado {'sí' if am.CALIBRADO else 'no'}")
                     continue
                 if val == "resume":

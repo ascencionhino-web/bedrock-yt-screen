@@ -102,6 +102,7 @@ export function installUI(handle) {
       .button("Voltear cuadritos (espejo)")
       .button("Invertir imagen")
       .button("Ajustes de audio")
+      .button(`Velocidad: ${Number(world.getDynamicProperty("yt:fps") ?? 15)} fps (tocar para cambiar a ${Number(world.getDynamicProperty("yt:fps") ?? 15) === 15 ? 20 : 15})`)
       .show(player);
     if (r.canceled) return;
     if (r.selection === 0) await connectForm(player);
@@ -111,6 +112,13 @@ export function installUI(handle) {
     else if (r.selection === 4) run(player, "yt:espejo");
     else if (r.selection === 5) run(player, "yt:invertir");
     else if (r.selection === 6) await soundForm(player);
+    else if (r.selection === 7) {
+      const nf = Number(world.getDynamicProperty("yt:fps") ?? 15) === 15 ? 20 : 15;
+      world.setDynamicProperty("yt:fps", nf);
+      for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
+      player.addTag(`ytq_set_f${nf}`);
+      player.sendMessage(`§b[YT]§r Velocidad: ${nf} fps${nf === 20 ? " (más fluido, puede trabarse en escenas rápidas)" : " (más estable)"}`);
+    }
   }
 
   // Menú del objeto Control: solo poner y quitar la pantalla
