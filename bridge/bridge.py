@@ -400,7 +400,7 @@ def make_handler(player):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--puerto", type=int, default=8787)
-    ap.add_argument("--fps", type=int, default=20)
+    ap.add_argument("--fps", type=int, default=15)
     ap.add_argument("--max-mosaicos", type=int, default=576,
                     help="mundo local: máximo de mosaicos que cambian por frame (baja si el juego se traba)")
     ap.add_argument("--audio-pc", action="store_true", help="también sonar el audio en esta PC")
