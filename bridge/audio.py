@@ -137,7 +137,8 @@ class Analyzer:
                 frs = np.fft.rfftfreq(NFFT // 2, 1 / SR)
                 self.cbins = [np.where((frs >= l) & (frs < h))[0] for l, h in zip(CAL_EDGES[:-1], CAL_EDGES[1:])]
             sc = np.abs(np.fft.rfft(self.buf[-(NFFT // 2):] * self.win_c)) ** 2 * 2
-            hiss = np.array([np.sqrt(sc[m].sum()) for m in self.cbins]) * 1.2 * 0.55 * np.array(CAL_GH)
+            # 120 en la barrita Shhh = calibrado exacto; menos = menos estática en los agudos
+            hiss = np.array([np.sqrt(sc[m].sum()) for m in self.cbins]) * 1.2 * 0.55 * np.array(CAL_GH) * (NOISE_GAIN / 1.2)
         top = max(sine.max(), noise.max(), hiss.max() if len(hiss) else 0)
         # control automático de volumen: se acomoda a lo fuerte al momento y en ~1 s vuelve a subir
         # lo bajito (antes tardaba varios segundos y las voces bajas se perdían); nunca sube más de
