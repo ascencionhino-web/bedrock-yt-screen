@@ -14,7 +14,7 @@ NFFT = 2048
 NB = 24
 F_LO, F_HI = 70.0, 7000.0
 DB_RANGE = 48.0
-NOISE_GAIN = 1.2         # ajuste elegido en el juego: Shhh 100
+NOISE_GAIN = 1.2         # Shhh 120 = exactamente como la 0.8.0; 0 = sin ningún shhh
 COMPRESS = 0.75          # 1 = sin comprimir; 0.75 = lo que estaba 20 dB abajo queda 15 dB abajo
 AGC_RELEASE = 0.95       # por cuadro de 50 ms (antes 0.995)
 AGC_FLOOR = 0.1          # -20 dB
@@ -127,7 +127,7 @@ class Analyzer:
             else:
                 amp *= TREBLE_GAIN                   # barrita "Agudos"
             sine[b] = amp * tonal
-            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * (1.2 if CALIBRADO else NOISE_GAIN)   # barrita "Shhh"
+            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * NOISE_GAIN   # barrita "Shhh" (120 = como la 0.8.0)
             if CALIBRADO and b < 8:
                 noise[b] = 0.0                       # graves solo como tono (deja lugar a los agudos)
         hiss = np.zeros(0)
@@ -137,7 +137,7 @@ class Analyzer:
                 frs = np.fft.rfftfreq(NFFT // 2, 1 / SR)
                 self.cbins = [np.where((frs >= l) & (frs < h))[0] for l, h in zip(CAL_EDGES[:-1], CAL_EDGES[1:])]
             sc = np.abs(np.fft.rfft(self.buf[-(NFFT // 2):] * self.win_c)) ** 2 * 2
-            hiss = np.array([np.sqrt(sc[m].sum()) for m in self.cbins]) * 1.2 * 0.55 * np.array(CAL_GH)
+            hiss = np.array([np.sqrt(sc[m].sum()) for m in self.cbins]) * NOISE_GAIN * 0.55 * np.array(CAL_GH)   # Shhh 0 = sin ruido
         top = max(sine.max(), noise.max(), hiss.max() if len(hiss) else 0)
         # control automático de volumen: se acomoda a lo fuerte al momento y en ~1 s vuelve a subir
         # lo bajito (antes tardaba varios segundos y las voces bajas se perdían); nunca sube más de

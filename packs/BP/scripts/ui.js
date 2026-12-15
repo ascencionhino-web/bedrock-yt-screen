@@ -65,7 +65,7 @@ export function installUI(handle) {
     const g = (k, d) => Number(world.getDynamicProperty(k) ?? d);
     const f = await new ModalFormData()
       .title("Ajustes de audio")
-      .toggle("Calibrado a YouTube (con agudos; ignora Graves/Voz/Shhh)", { defaultValue: g("yt:cal", 1) === 1 })
+      .toggle("Calibrado a YouTube (ignora Graves/Voz; Shhh: 120 = normal, 0 = sin shhh)", { defaultValue: g("yt:cal", 1) === 1 })
       .toggle("Modo notas (prueba)  -  apagado = modo de antes", { defaultValue: g("yt:modo2", 0) === 1 })
       .slider("Notas a la vez (solo modo notas)", 8, 24, { valueStep: 1, defaultValue: g("yt:notas", 10) })
       .slider("Graves (bajo, bombo)", 0, 300, { valueStep: 25, defaultValue: g("yt:gra", 300) })
