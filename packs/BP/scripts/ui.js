@@ -2,7 +2,7 @@
 import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { SIZES } from "./core.js";
-import { getBands, setBands } from "./audio.js";
+import { getBands, setBands, getSmooth, setSmooth } from "./audio.js";
 
 const ITEM = "yt:control";
 
@@ -65,6 +65,7 @@ export function installUI(handle) {
     const g = (k, d) => Number(world.getDynamicProperty(k) ?? d);
     const f = await new ModalFormData()
       .title("Ajustes de audio")
+      .toggle("Transición suave (menos robot/picado)", { defaultValue: getSmooth() })
       .toggle("Calibrado a YouTube (con agudos; ignora Graves/Voz; Shhh solo baja la estática, 120 = exacto)", { defaultValue: g("yt:cal", 1) === 1 })
       .toggle("Modo notas (prueba)  -  apagado = modo de antes", { defaultValue: g("yt:modo2", 0) === 1 })
       .slider("Notas a la vez (solo modo notas)", 8, 24, { valueStep: 1, defaultValue: g("yt:notas", 10) })
@@ -75,7 +76,9 @@ export function installUI(handle) {
       .toggle("Shhh en la voz (apagado = como cuando elegiste tus números)", { defaultValue: g("yt:shv", 0) === 1 })
       .show(player);
     if (f.canceled) return;
-    const v0 = f.formValues ?? [];
+    const vs = f.formValues ?? [];
+    setSmooth(!!vs[0]);
+    const v0 = vs.slice(1);
     const cal = v0[0] ? 1 : 0;
     world.setDynamicProperty("yt:cal", cal);
     const v = v0.slice(1);
@@ -87,7 +90,7 @@ export function installUI(handle) {
     world.setDynamicProperty("yt:gra", gra); world.setDynamicProperty("yt:voz", voz); world.setDynamicProperty("yt:shh", shh);
     for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
     player.addTag(`ytq_set_y${cal}_m${modo}_n${notas}_g${gra}_v${voz}_r${shh}_w${shv}`);
-    player.sendMessage(`§b[YT]§r Audio: ${modo ? "notas" : (cal ? "calibrado a YouTube" : "modo de antes")}, ${notas} notas, graves ${gra}, voz ${voz}, shhh ${shh}`);
+    player.sendMessage(`§b[YT]§r Audio: ${modo ? "notas" : (cal ? "calibrado a YouTube" : "modo de antes")}, suave ${getSmooth() ? "sí" : "no"}, ${notas} notas, graves ${gra}, voz ${voz}, shhh ${shh}`);
   }
 
   // Menú del botón ☰ de la pantalla

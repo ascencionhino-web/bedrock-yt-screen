@@ -27,6 +27,21 @@ export function setBands(n) {
   world.setDynamicProperty("yt:bandas", NUSE);
   stopAll();             // se vuelven a crear con el nuevo número al llegar el siguiente audio
 }
+// transición suave (SoundInstance.fade, 26.60+): el volumen va de un valor al siguiente en 50 ms
+// en vez de brincar de golpe (los escalones sonaban robóticos / picados)
+let smooth = null;
+function isSmooth() {
+  if (smooth === null) { try { smooth = Number(world.getDynamicProperty("yt:fade") ?? 1) === 1; } catch { return true; } }
+  return smooth;
+}
+export function setSmooth(on) { smooth = !!on; try { world.setDynamicProperty("yt:fade", on ? 1 : 0); } catch { } }
+export function getSmooth() { return isSmooth(); }
+function vol(s, v) {
+  if (isSmooth() && typeof s.fade === "function") {
+    try { s.fade(v, 0.05); return; } catch { }
+  }
+  s.setVolume(v);
+}
 let inst = [];            // [tono0, ruido0, tono1, ruido1, ...]
 let instA = [];           // 6 "shhh" de agudos (modo calibrado)
 let agudosOn = false;
@@ -64,7 +79,7 @@ function handleNotes(m) {
         continue;
       } catch { continue; }
     }
-    try { s.setVolume(VOL[q]); lastN[i] = q; } catch { }
+    try { vol(s, VOL[q]); lastN[i] = q; } catch { }
   }
 }
 function stopNotes() {
@@ -135,15 +150,15 @@ export function handleAudio(m) {
     const qs = LUT[m.charCodeAt(o)], qp = LUT[m.charCodeAt(o + 1)], qn = LUT[m.charCodeAt(o + 2)];
     const sIns = inst[2 * b], nIns = inst[2 * b + 1];
     try {
-      if (qs !== last[o]) { sIns.setVolume(VOL[qs]); last[o] = qs; }
+      if (qs !== last[o]) { vol(sIns, VOL[qs]); last[o] = qs; }
       if (qp !== last[o + 1] && qs > 0) { sIns.setPitch(PIT[qp]); last[o + 1] = qp; }
-      if (nIns && qn !== last[o + 2]) { nIns.setVolume(VOL[qn]); last[o + 2] = qn; }
+      if (nIns && qn !== last[o + 2]) { vol(nIns, VOL[qn]); last[o + 2] = qn; }
     } catch { }
   }
   if (agudosOn) {
     for (let j = 0; j < 6; j++) {
       const q = LUT[m.charCodeAt(72 + j)];
-      if (q !== lastA[j]) { try { instA[j]?.setVolume(VOL[q]); lastA[j] = q; } catch { } }
+      if (q !== lastA[j]) { try { if (instA[j]) vol(instA[j], VOL[q]); lastA[j] = q; } catch { } }
     }
   }
 }
