@@ -404,8 +404,8 @@ def main():
     ap.add_argument("--max-mosaicos", type=int, default=576,
                     help="mundo local: máximo de mosaicos que cambian por frame (baja si el juego se traba)")
     ap.add_argument("--audio-pc", action="store_true", help="también sonar el audio en esta PC")
-    ap.add_argument("--modo-audio", choices=["notas", "tonos"], default="notas",
-                    help="notas = prueba con notas fijas (por defecto); tonos = como antes")
+    ap.add_argument("--modo-audio", choices=["notas", "tonos"], default="tonos",
+                    help="tonos = el de antes, calibrado a YouTube (por defecto); notas = prueba con notas fijas")
     ap.add_argument("--retraso-audio", type=float, default=0.2, help="segundos que se atrasa el audio para ir con la imagen")
     ap.add_argument("--host", default="127.0.0.1", help="HTTP para BDS")
     ap.add_argument("--ws-puerto", type=int, default=3000, help="/connect para mundo local o Realm")

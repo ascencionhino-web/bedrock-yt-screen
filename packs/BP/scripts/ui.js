@@ -49,7 +49,10 @@ export function installUI(handle) {
       .toggle("Volver a los valores normales", { defaultValue: false })
       .show(player);
     if (f.canceled) return;
-    const v = f.formValues ?? [];
+    const v0 = f.formValues ?? [];
+    const cal = v0[0] ? 1 : 0;
+    world.setDynamicProperty("yt:cal", cal);
+    const v = v0.slice(1);
     const s = v[5] ? AUD_DEF : { v: Number(v[0]), r: Number(v[1]), c: Number(v[2]), t: Number(v[3]), z: Number(v[4]) };
     world.setDynamicProperty("yt:aud", JSON.stringify(s));
     for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
@@ -62,7 +65,8 @@ export function installUI(handle) {
     const g = (k, d) => Number(world.getDynamicProperty(k) ?? d);
     const f = await new ModalFormData()
       .title("Ajustes de audio")
-      .toggle("Modo notas (prueba)  -  apagado = modo de antes", { defaultValue: g("yt:modo", 1) === 1 })
+      .toggle("Calibrado a YouTube (con agudos; ignora Graves/Voz/Shhh)", { defaultValue: g("yt:cal", 1) === 1 })
+      .toggle("Modo notas (prueba)  -  apagado = modo de antes", { defaultValue: g("yt:modo2", 0) === 1 })
       .slider("Notas a la vez (solo modo notas)", 8, 24, { valueStep: 1, defaultValue: g("yt:notas", 10) })
       .slider("Graves (bajo, bombo)", 0, 300, { valueStep: 25, defaultValue: g("yt:gra", 300) })
       .slider("Voz fina (0 a 50, de 1 en 1)", 0, 50, { valueStep: 1, defaultValue: Math.min(50, g("yt:voz", 25)) })
@@ -71,16 +75,19 @@ export function installUI(handle) {
       .toggle("Shhh en la voz (apagado = como cuando elegiste tus números)", { defaultValue: g("yt:shv", 0) === 1 })
       .show(player);
     if (f.canceled) return;
-    const v = f.formValues ?? [];
+    const v0 = f.formValues ?? [];
+    const cal = v0[0] ? 1 : 0;
+    world.setDynamicProperty("yt:cal", cal);
+    const v = v0.slice(1);
     const modo = v[0] ? 1 : 0, notas = Number(v[1]), gra = Number(v[2]), shh = Number(v[5]);
     const voz = Number(v[4]) > 50 ? Number(v[4]) : Number(v[3]);
     const shv = v[6] ? 1 : 0;
     world.setDynamicProperty("yt:shv", shv);
-    world.setDynamicProperty("yt:modo", modo); world.setDynamicProperty("yt:notas", notas);
+    world.setDynamicProperty("yt:modo2", modo); world.setDynamicProperty("yt:notas", notas);
     world.setDynamicProperty("yt:gra", gra); world.setDynamicProperty("yt:voz", voz); world.setDynamicProperty("yt:shh", shh);
     for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
-    player.addTag(`ytq_set_m${modo}_n${notas}_g${gra}_v${voz}_r${shh}_w${shv}`);
-    player.sendMessage(`§b[YT]§r Audio: ${modo ? "notas" : "modo de antes"}, ${notas} notas, graves ${gra}, voz ${voz}, shhh ${shh}`);
+    player.addTag(`ytq_set_y${cal}_m${modo}_n${notas}_g${gra}_v${voz}_r${shh}_w${shv}`);
+    player.sendMessage(`§b[YT]§r Audio: ${modo ? "notas" : (cal ? "calibrado a YouTube" : "modo de antes")}, ${notas} notas, graves ${gra}, voz ${voz}, shhh ${shh}`);
   }
 
   // Menú del botón ☰ de la pantalla

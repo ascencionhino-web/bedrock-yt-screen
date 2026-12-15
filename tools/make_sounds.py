@@ -74,6 +74,16 @@ def main():
         write_ogg(os.path.join(out, f"h{j}.ogg"), x)
         defs[f"yt.h{j}"] = {"category": "record", "min_distance": 24.0, "max_distance": 64.0,
                             "sounds": [{"name": f"sounds/yt/h{j}", "stream": False, "volume": 1.0, "load_on_low_memory": True}]}
+    # modo calibrado: 6 "shhh" de agudos (1274-7887 Hz)
+    cal = [1274.0, 2021.9, 2655.4, 3487.4, 4580.1, 6015.2, 7900.0]
+    for j in range(6):
+        n = SR * 2
+        spec = np.fft.rfft(rng.standard_normal(n)); fr = np.fft.rfftfreq(n, 1 / SR)
+        spec[(fr < cal[j]) | (fr >= cal[j + 1])] = 0
+        x = np.fft.irfft(spec, n); x *= 0.4 / (np.sqrt(np.mean(x ** 2)) + 1e-9)
+        write_ogg(os.path.join(out, f"a{j}.ogg"), x)
+        defs[f"yt.a{j}"] = {"category": "record", "min_distance": 24.0, "max_distance": 64.0,
+                            "sounds": [{"name": f"sounds/yt/a{j}", "stream": False, "volume": 1.0, "load_on_low_memory": True}]}
     sd = os.path.join(ROOT, "packs", "RP", "sounds", "sound_definitions.json")
     json.dump({"format_version": "1.20.20", "sound_definitions": defs}, open(sd, "w"), indent=1)
     print("listo", len(defs), "sonidos; centros:", [round(x) for x in c])

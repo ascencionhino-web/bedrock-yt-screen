@@ -22,7 +22,13 @@ BASS_GAIN = 3.0          # ajuste elegido en el juego: Graves 150
 TREBLE_GAIN = 3.0        # Agudos 300 (sin efecto con 15 bandas)
 VOICE_GAIN = 0.25         # Voz 400
 P_LO, P_HI = 0.8, 1.25   # rango de tono alrededor del centro de cada banda
-MODE = "notas"           # "notas" (prueba: 91 notas fijas, suenan las 20 más fuertes + 6 ruidos) o "tonos"
+MODE = "tonos"           # "tonos" (el de antes) o "notas" (prueba: notas fijas)
+# Calibrado contra YouTube (grabación real de Minecraft vs original): el modo tonos con 6 "shhh" de agudos
+# (1274-7887 Hz), las 8 bandas graves solo como tono, y el volumen de cada franja igualado al original.
+CALIBRADO = True
+CAL_GT = [0.559, 0.461, 0.469, 0.58, 0.597, 0.48, 0.728, 1.109, 0.759, 0.834, 0.914, 0.988, 0.831, 1.016, 1.129]   # 15 bandas de tono
+CAL_GH = [0.633, 0.465, 0.379, 0.378, 0.432, 0.478]                     # 6 ruidos de agudos
+CAL_EDGES = np.array([1274.0, 2021.9, 2655.4, 3487.4, 4580.1, 6015.2, 7900.0])
 NOTE_MIDI = np.arange(28, 119)                    # 91 notas, 41 Hz a 7.4 kHz (igual que tools/make_sounds.py)
 NOTE_F = 440.0 * 2 ** ((NOTE_MIDI - 69) / 12)
 NOISE_VOICE = False      # "Shhh en la voz" (300-2500 Hz); apagado = como cuando se eligió el ajuste
@@ -112,15 +118,27 @@ class Analyzer:
             f = (kk + float(np.clip(d, -0.5, 0.5))) * SR / NFFT
             pitch[b] = np.clip(f / CENTERS[b], P_LO, P_HI)
             amp = np.sqrt(e)
-            if CENTERS[b] < 280:
+            if CALIBRADO:
+                amp *= (0.6 if CENTERS[b] < 280 else (0.25 if CENTERS[b] <= 1500 else 1.0)) * (CAL_GT[b] if b < 15 else 1.0)
+            elif CENTERS[b] < 280:
                 amp *= BASS_GAIN                     # barrita "Graves"
             elif CENTERS[b] <= 1500:
                 amp *= VOICE_GAIN                    # barrita "Voz"
             else:
                 amp *= TREBLE_GAIN                   # barrita "Agudos"
             sine[b] = amp * tonal
-            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * NOISE_GAIN   # barrita "Shhh" del juego
-        top = max(sine.max(), noise.max())
+            noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * (1.2 if CALIBRADO else NOISE_GAIN)   # barrita "Shhh"
+            if CALIBRADO and b < 8:
+                noise[b] = 0.0                       # graves solo como tono (deja lugar a los agudos)
+        hiss = np.zeros(0)
+        if CALIBRADO:
+            if not hasattr(self, "win_c"):
+                self.win_c = np.hanning(NFFT // 2).astype(np.float32)
+                frs = np.fft.rfftfreq(NFFT // 2, 1 / SR)
+                self.cbins = [np.where((frs >= l) & (frs < h))[0] for l, h in zip(CAL_EDGES[:-1], CAL_EDGES[1:])]
+            sc = np.abs(np.fft.rfft(self.buf[-(NFFT // 2):] * self.win_c)) ** 2 * 2
+            hiss = np.array([np.sqrt(sc[m].sum()) for m in self.cbins]) * 1.2 * 0.55 * np.array(CAL_GH)
+        top = max(sine.max(), noise.max(), hiss.max() if len(hiss) else 0)
         # control automático de volumen: se acomoda a lo fuerte al momento y en ~1 s vuelve a subir
         # lo bajito (antes tardaba varios segundos y las voces bajas se perdían); nunca sube más de
         # 20 dB sobre lo más fuerte reciente, para no inflar el ruido de fondo en silencios
@@ -133,11 +151,14 @@ class Analyzer:
 
         qs, qn = q_vol(sine), q_vol(noise)
         qp = np.clip(np.round(np.log(pitch / P_LO) / np.log(P_HI / P_LO) * 63), 0, 63).astype(int)
-        return "".join(B64[qs[i]] + B64[qp[i]] + B64[qn[i]] for i in range(NB))
+        out = "".join(B64[qs[i]] + B64[qp[i]] + B64[qn[i]] for i in range(NB))
+        if CALIBRADO:
+            out += "".join(B64[v] for v in q_vol(hiss))       # 72 + 6 = 78 caracteres
+        return out
 
 
 def silence():
-    return "A" * (len(NOTE_F) + len(NOISE_EDGES) - 1 if MODE == "notas" else NB * 3)
+    return "A" * (len(NOTE_F) + len(NOISE_EDGES) - 1 if MODE == "notas" else NB * 3 + (6 if CALIBRADO else 0))
 
 
 def decode(s):

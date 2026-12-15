@@ -28,12 +28,15 @@ export function setBands(n) {
   stopAll();             // se vuelven a crear con el nuevo número al llegar el siguiente audio
 }
 let inst = [];            // [tono0, ruido0, tono1, ruido1, ...]
+let instA = [];           // 6 "shhh" de agudos (modo calibrado)
+let agudosOn = false;
 let last = new Int16Array(NB * 3).fill(-1);
 let disabled = false, lastMsg = 0, warned = false;
 
 function stopAll() {
-  for (const s of inst) { try { s.setVolume(0); } catch { } try { s.stop?.(); } catch { } }
+  for (const s of inst.concat(instA)) { try { s?.setVolume(0); } catch { } try { s?.stop?.(); } catch { } }
   inst = [];
+  instA = [];
   last.fill(-1);
 }
 
@@ -71,10 +74,12 @@ function stopNotes() {
 }
 
 let muted = false;
+const lastA = new Int16Array(6).fill(-1);
 function muteAll() {
-  for (const s of inst) { try { s?.setVolume(0); } catch { } }
+  for (const s of inst.concat(instA)) { try { s?.setVolume(0); } catch { } }
   for (const s of instN) { try { s?.setVolume(0); } catch { } }
   last.fill(-1);
+  lastA.fill(-1);
   lastN.fill(-1);
   muted = true;
 }
@@ -88,11 +93,16 @@ function start() {
   try {
     for (let i = 0; i < NUSE; i++) {
       for (const k of ["s", "n"]) {
-        // los 4 graves solo como tono (26 sonidos en vez de 30: deja lugar a los sonidos del juego)
-        if (k === "n" && i < 4) { inst.push(undefined); continue; }
+        // graves solo como tono: 4 (normal) u 8 (calibrado, deja lugar a los 6 agudos)
+        if (k === "n" && i < (agudosOn ? 8 : 4)) { inst.push(undefined); continue; }
         const s = dim.playSound(`yt.${k}${i}`, pos, { volume: 0.0001, pitch: 1, loopCount: -1, isBroadcast: true });
         if (!s || typeof s.setVolume !== "function") throw new Error("sin SoundInstance");
         inst.push(s);
+      }
+    }
+    if (agudosOn) {
+      for (let j = 0; j < 6; j++) {
+        instA.push(dim.playSound(`yt.a${j}`, pos, { volume: 0.0001, pitch: 1, loopCount: -1, isBroadcast: true }));
       }
     }
     return true;
@@ -113,6 +123,9 @@ export function handleAudio(m) {
     return;
   }
   if (instN.some(Boolean)) stopNotes();
+  const ag = m.length >= NUSE * 3 + 6 && m.length !== NN && m.length >= 78;
+  if (inst.length && ag !== agudosOn) stopAll();   // cambió calibrado/normal: se rehacen
+  agudosOn = ag;
   if (!inst.length && !start()) return;
   if (m.length < NUSE * 3) return;
   lastMsg = Date.now();
@@ -126,6 +139,12 @@ export function handleAudio(m) {
       if (qp !== last[o + 1] && qs > 0) { sIns.setPitch(PIT[qp]); last[o + 1] = qp; }
       if (nIns && qn !== last[o + 2]) { nIns.setVolume(VOL[qn]); last[o + 2] = qn; }
     } catch { }
+  }
+  if (agudosOn) {
+    for (let j = 0; j < 6; j++) {
+      const q = LUT[m.charCodeAt(72 + j)];
+      if (q !== lastA[j]) { try { instA[j]?.setVolume(VOL[q]); lastA[j] = q; } catch { } }
+    }
   }
 }
 
