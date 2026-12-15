@@ -71,7 +71,8 @@ export function installUI(handle) {
       .slider("Graves (bajo, bombo)", 0, 300, { valueStep: 25, defaultValue: g("yt:gra", 300) })
       .slider("Voz fina (0 a 50, de 1 en 1)", 0, 50, { valueStep: 1, defaultValue: Math.min(50, g("yt:voz", 25)) })
       .slider("Voz alta (50 = usar la fina; más = de 25 en 25)", 50, 400, { valueStep: 25, defaultValue: Math.max(50, g("yt:voz", 25)) })
-      .slider("Shhh (textura de la voz y agudos)", 0, 300, { valueStep: 10, defaultValue: g("yt:shh", 120) })
+      .slider("Shhh fino (0 a 20, de 1 en 1)", 0, 20, { valueStep: 1, defaultValue: Math.min(20, g("yt:shh", 120)) })
+      .slider("Shhh alto (20 = usar el fino; más = de 10 en 10, 120 = normal)", 20, 300, { valueStep: 10, defaultValue: Math.max(20, g("yt:shh", 120)) })
       .toggle("Shhh en la voz (apagado = como cuando elegiste tus números)", { defaultValue: g("yt:shv", 0) === 1 })
       .show(player);
     if (f.canceled) return;
@@ -79,9 +80,10 @@ export function installUI(handle) {
     const cal = v0[0] ? 1 : 0;
     world.setDynamicProperty("yt:cal", cal);
     const v = v0.slice(1);
-    const modo = v[0] ? 1 : 0, notas = Number(v[1]), gra = Number(v[2]), shh = Number(v[5]);
+    const modo = v[0] ? 1 : 0, notas = Number(v[1]), gra = Number(v[2]);
+    const shh = Number(v[6]) > 20 ? Number(v[6]) : Number(v[5]);
     const voz = Number(v[4]) > 50 ? Number(v[4]) : Number(v[3]);
-    const shv = v[6] ? 1 : 0;
+    const shv = v[7] ? 1 : 0;
     world.setDynamicProperty("yt:shv", shv);
     world.setDynamicProperty("yt:modo2", modo); world.setDynamicProperty("yt:notas", notas);
     world.setDynamicProperty("yt:gra", gra); world.setDynamicProperty("yt:voz", voz); world.setDynamicProperty("yt:shh", shh);
