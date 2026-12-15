@@ -434,6 +434,8 @@ def main():
     try:
         while True:
             line = input("> ").strip()
+            if not re.search(r"https?://", line):
+                line = line.lower()              # SALIR, Pausa, etc. también valen
             if not line:
                 continue
             if line in ("salir", "exit", "q"):
@@ -469,8 +471,10 @@ def main():
                 else:
                     import asyncio
                     asyncio.run_coroutine_threadsafe(gl.send_test(*PRUEBAS[line]), gl.loop)
-            else:
+            elif re.search(r"https?://|youtu", line):
                 player.play(line)
+            else:
+                print("[?] no entendí. Pega un link de YouTube o escribe: pausa, seguir, +, -, stop, salir")
     except EOFError:            # sin consola: seguir sirviendo
         try:
             while True:
