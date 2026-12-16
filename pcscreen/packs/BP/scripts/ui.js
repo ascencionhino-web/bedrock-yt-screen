@@ -28,7 +28,7 @@ export function installUI(handle) {
   async function linkForm(player) {
     const m = await new ModalFormData()
       .title("Transmitir")
-      .textField("Escribe  pantalla  (todo el escritorio) o parte del nombre de una ventana", "pantalla")
+      .textField("pantalla 1, pantalla 2, todo, o parte del nombre de una ventana", "pantalla 1")
       .show(player);
     if (m.canceled) return;
     const url = String(m.formValues?.[0] ?? "").trim();
@@ -106,6 +106,7 @@ export function installUI(handle) {
       .button("Invertir imagen")
       .button("Ajustes de audio")
       .button(isControl(player) ? "Modo control: APAGAR" : "Modo control: ENCENDER (mouse)")
+      .button(`Cambiar a pantalla ${Number(world.getDynamicProperty("pc:mon") ?? 1) === 1 ? 2 : 1}`)
       .button("⌨ Escribir texto")
       .button("Teclas: Enter, Borrar, Esc, Tab...")
       .show(player);
@@ -118,8 +119,13 @@ export function installUI(handle) {
     else if (r.selection === 5) run(player, "pc:invertir");
     else if (r.selection === 6) await soundForm(player);
     else if (r.selection === 7) toggleControl(player);
-    else if (r.selection === 8) await textForm(player);
-    else if (r.selection === 9) await keysForm(player);
+    else if (r.selection === 8) {
+      const nm = Number(world.getDynamicProperty("pc:mon") ?? 1) === 1 ? 2 : 1;
+      world.setDynamicProperty("pc:mon", nm);
+      run(player, "pc:play", `pantalla ${nm}`);
+    }
+    else if (r.selection === 9) await textForm(player);
+    else if (r.selection === 10) await keysForm(player);
   }
 
   async function textForm(player) {

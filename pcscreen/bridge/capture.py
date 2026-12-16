@@ -117,6 +117,23 @@ def window_rect(hwnd):
     return r.left, r.top, r.right - r.left, r.bottom - r.top
 
 
+def list_monitors():
+    """[(x, y, w, h)] de cada monitor; el 1 es el principal y los demás de izquierda a derecha."""
+    if not IS_WIN:
+        return [(0, 0, 1920, 1080)]
+    mons = []
+    proc_t = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(wintypes.RECT), ctypes.c_double)
+
+    def cb(hmon, hdc, lprc, data):
+        r = lprc.contents
+        mons.append((r.left, r.top, r.right - r.left, r.bottom - r.top))
+        return 1
+    user32.EnumDisplayMonitors(None, None, proc_t(cb), 0)
+    prim = [m for m in mons if m[0] == 0 and m[1] == 0]
+    rest = sorted([m for m in mons if m not in prim], key=lambda m: (m[0], m[1]))
+    return prim + rest
+
+
 def desktop_rect():
     if not IS_WIN:
         return 0, 0, 1920, 1080
@@ -165,8 +182,20 @@ class CapturePlayer:
         """target: 'pantalla' (todo el escritorio) o parte del título de una ventana."""
         self.stop()
         t = (target or "pantalla").strip()
-        if t.lower() in ("pantalla", "escritorio", "desktop", "todo"):
-            src, self.hwnd, self.rect, name = ["-i", "desktop"], None, desktop_rect(), "toda la pantalla"
+        low = t.lower()
+        mm = __import__("re").match(r"(pantalla|monitor|escritorio)\s*(\d+)$", low)
+        if low in ("todo", "todas", "pantallas", "desktop"):
+            src, self.hwnd, self.rect, name = ["-i", "desktop"], None, desktop_rect(), "todos los monitores juntos"
+        elif mm or low in ("pantalla", "escritorio"):
+            mons = list_monitors()
+            k = int(mm.group(2)) if mm else 1
+            if k < 1 or k > len(mons):
+                print(f"[!] solo hay {len(mons)} monitor(es)")
+                k = 1
+            x, y, w, h = mons[k - 1]
+            self.monitor = k
+            src = ["-offset_x", str(x), "-offset_y", str(y), "-video_size", f"{w}x{h}", "-i", "desktop"]
+            self.hwnd, self.rect, name = None, (x, y, w, h), f"la pantalla {k} ({w}x{h})"
         else:
             wins = [w for w in list_windows() if t.lower() in w[1].lower()]
             if not wins:

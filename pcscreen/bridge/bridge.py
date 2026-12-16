@@ -418,7 +418,7 @@ def main():
     threading.Thread(target=link.run, daemon=True).start()
     print(f"pc-pantalla {VERSION} listo ({a.fps} fps)")
     print(f"  En el chat del juego:  /connect 127.0.0.1:{a.ws_puerto}   (desde el cel: la IP de esta PC)")
-    print("  pantalla           -> transmite todo el escritorio")
+    print("  pantalla 1 / pantalla 2  -> transmite ese monitor  (todo = los dos juntos)")
     print("  ventana <nombre>   -> transmite solo esa ventana (ej: ventana chrome)")
     print("  ventanas           -> lista las ventanas abiertas")
     print("  stop / salir")
@@ -432,8 +432,8 @@ def main():
                 break
             if low == "stop":
                 player.stop()
-            elif low in ("pantalla", "escritorio"):
-                player.play("pantalla")
+            elif low in ("pantalla", "escritorio", "todo") or re.match(r"(pantalla|monitor)\s*\d+$", low):
+                player.play(low)
             elif low.startswith("ventana "):
                 player.play(line.split(" ", 1)[1])
             elif low == "ventanas":
