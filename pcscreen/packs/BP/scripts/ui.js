@@ -75,6 +75,7 @@ export function installUI(handle) {
       .slider("Shhh (textura de la voz y agudos)", 0, 300, { valueStep: 5, defaultValue: g("pc:shh", 120) })
       .toggle("Shhh en la voz (apagado = como cuando elegiste tus números)", { defaultValue: g("pc:shv", 0) === 1 })
       .slider("Efecto vinilo (0 = apagado; disimula lo robótico)", 0, 100, { valueStep: 5, defaultValue: g("pc:vinyl", 0) })
+      .slider("Realce de voz (0 = apagado; la voz al frente cuando hay mucho ruido)", 0, 100, { valueStep: 5, defaultValue: g("pc:vboost", 0) })
       .show(player);
     if (f.canceled) return;
     const v0 = f.formValues ?? [];
@@ -85,12 +86,14 @@ export function installUI(handle) {
     const voz = Number(v[4]) > 50 ? Number(v[4]) : Number(v[3]);
     const shv = v[6] ? 1 : 0;
     setVinyl(Number(v[7] ?? 0));
+    const vb = Number(v[8] ?? 0);
+    world.setDynamicProperty("pc:vboost", vb);
     world.setDynamicProperty("pc:shv", shv);
     world.setDynamicProperty("pc:modo2", modo); world.setDynamicProperty("pc:notas", notas);
     world.setDynamicProperty("pc:gra", gra); world.setDynamicProperty("pc:voz", voz); world.setDynamicProperty("pc:shh", shh);
     for (const t of player.getTags()) if (t.startsWith("pcq_")) player.removeTag(t);
-    player.addTag(`pcq_set_y${cal}_m${modo}_n${notas}_g${gra}_v${voz}_r${shh}_w${shv}`);
-    player.sendMessage(`§b[PC]§r Audio: ${modo ? "notas" : (cal ? "calibrado a YouTube" : "modo de antes")}, ${notas} notas, graves ${gra}, voz ${voz}, shhh ${shh}, vinilo ${Number(v[7] ?? 0)}`);
+    player.addTag(`pcq_set_y${cal}_m${modo}_n${notas}_g${gra}_v${voz}_r${shh}_w${shv}_e${vb}`);
+    player.sendMessage(`§b[PC]§r Audio: ${modo ? "notas" : (cal ? "calibrado a YouTube" : "modo de antes")}, ${notas} notas, graves ${gra}, voz ${voz}, shhh ${shh}, vinilo ${Number(v[7] ?? 0)}, realce de voz ${vb}`);
   }
 
   // Menú del botón ☰ de la pantalla

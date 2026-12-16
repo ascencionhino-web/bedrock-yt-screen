@@ -428,7 +428,8 @@ class GameLink:
                         elif k == "n": am.NOTES_MAX = max(4, min(24, n))
                         elif k == "a": am.TREBLE_GAIN = n / 100
                         elif k == "y": am.CALIBRADO = bool(n)
-                    print(f"[=] audio: graves {getattr(am,'BASS_GAIN',1)*100:.0f}  voz {getattr(am,'VOICE_GAIN',1)*100:.0f}  agudos {getattr(am,'TREBLE_GAIN',1)*100:.0f}  shhh {getattr(am,'NOISE_GAIN',1)*100:.0f}  modo {am.MODE} ({am.NOTES_MAX} notas)  calibrado {'sí' if am.CALIBRADO else 'no'}")
+                        elif k == "e": am.VOICE_BOOST = max(0, min(100, n)) / 100
+                    print(f"[=] audio: graves {getattr(am,'BASS_GAIN',1)*100:.0f}  voz {getattr(am,'VOICE_GAIN',1)*100:.0f}  agudos {getattr(am,'TREBLE_GAIN',1)*100:.0f}  shhh {getattr(am,'NOISE_GAIN',1)*100:.0f}  modo {am.MODE} ({am.NOTES_MAX} notas)  calibrado {'sí' if am.CALIBRADO else 'no'}  realce de voz {am.VOICE_BOOST*100:.0f}")
                     continue
                 if val == "resume":
                     await say("Continúa." if self.player.resume() else "No está en pausa.")

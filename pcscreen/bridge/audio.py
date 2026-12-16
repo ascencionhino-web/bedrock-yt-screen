@@ -32,6 +32,7 @@ CAL_EDGES = np.array([1274.0, 2021.9, 2655.4, 3487.4, 4580.1, 6015.2, 7900.0])
 NOTE_MIDI = np.arange(28, 119)                    # 91 notas, 41 Hz a 7.4 kHz (igual que tools/make_sounds.py)
 NOTE_F = 440.0 * 2 ** ((NOTE_MIDI - 69) / 12)
 NOISE_VOICE = False      # "Shhh en la voz" (300-2500 Hz); apagado = como cuando se eligió el ajuste
+VOICE_BOOST = 0.0        # barrita "Realce de voz" (0 = apagado = como antes; 1 = máximo)
 NOTES_MAX = 10           # ajuste elegido en el juego
 NOISE_EDGES = np.geomspace(300, 7900, 13)         # 12 ruidos: voz (300-2500 Hz) y agudos (la voz se entiende por el 'shhh')
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -55,6 +56,36 @@ class Analyzer:
             self.bins.append(idx)
         self.ref = 1e-3
         self.peak_long = 1e-3
+        # realce de voz
+        self.vp = 0.0                                   # qué tan seguro está de que hay voz (0-1, suavizado)
+        self.venv = []                                  # energía de la zona de voz, último ~1 s
+        self.vmask = (freqs >= 80) & (freqs <= 2600)
+        self.vband = (freqs >= 300) & (freqs <= 3400)
+        self.f0c = np.arange(85.0, 320.0, 2.5)          # tonos base posibles de una voz
+        self.hidx = np.clip(np.round(self.f0c[:, None] * np.arange(1, 9)[None, :] * NFFT / SR).astype(int), 0, len(freqs) - 1)
+
+    def _voice(self, spec):
+        """Detecta voz por cómo suena (armónicos parejos + sílabas), no por volumen. Devuelve (prob, f0)."""
+        mag0 = np.sqrt(spec)
+        # se le quita lo que suena parejo (música de fondo, zumbidos): queda lo que cambia, como la voz
+        if not hasattr(self, "mavg"):
+            self.mavg = mag0.copy()
+        self.mavg = self.mavg * 0.93 + mag0 * 0.07
+        mag = np.maximum(mag0 - self.mavg * 0.9, 0)
+        base = mag0[self.vmask].mean() * 0.5 + mag[self.vmask].mean() + 1e-9
+        # armónicos: la voz tiene un tono base y sus múltiplos (escalones parejos)
+        hm = np.maximum(mag[self.hidx], np.maximum(mag[np.maximum(self.hidx - 1, 0)], mag[np.minimum(self.hidx + 1, len(mag) - 1)]))
+        score = hm[:, :6].mean(1) / base
+        j = int(np.argmax(score))
+        harm = float(np.clip((score[j] - 1.6) / 2.0, 0, 1))
+        # sílabas: la energía de la voz sube y baja varias veces por segundo; la música va más pareja
+        self.venv.append(np.log10((mag[self.vband] ** 2).sum() + spec[self.vband].sum() * 1e-3 + 1e-12))
+        if len(self.venv) > 20:
+            self.venv.pop(0)
+        mod = float(np.clip((np.std(np.diff(self.venv)) - 0.08) / 0.25, 0, 1)) if len(self.venv) > 5 else 0.0
+        raw = harm * (0.1 + 0.9 * mod)
+        self.vp = max(raw, self.vp * 0.85) if raw > self.vp else self.vp * 0.85 + raw * 0.15   # entra rápido, sale en ~0.3 s
+        return self.vp, float(self.f0c[j])
 
     def _frame_notes(self, pcm):
         self.buf = np.concatenate([self.buf[len(pcm):], pcm])
@@ -99,10 +130,25 @@ class Analyzer:
         self.buf = np.concatenate([self.buf[len(pcm):], pcm])
         spec = np.abs(np.fft.rfft(self.buf * self.win)) ** 2
         sine, noise, pitch = np.zeros(NB), np.zeros(NB), np.ones(NB)
+        vs = 0.0
+        if VOICE_BOOST > 0:
+            vp, f0 = self._voice(spec)
+            vs = VOICE_BOOST * vp
+            hf = f0 * np.arange(1, 40)                  # armónicos de la voz
         for b, idx in enumerate(self.bins):
             p = spec[idx]
             e = p.sum() + 1e-12
             k = int(np.argmax(p))
+            invoice = 150 <= CENTERS[b] <= 3500
+            if vs > 0 and invoice and len(idx) > 3:
+                # en las bandas de voz, el tono sigue al armónico de la voz aunque la música sea más fuerte
+                fr = self.freqs[idx]
+                near = np.min(np.abs(fr[:, None] - hf[None, :]), 1) < max(12.0, f0 * 0.06)
+                if near.any():
+                    pv = np.where(near, p, 0)
+                    kv = int(np.argmax(pv))
+                    if pv[kv] > p[k] * (1 - vs) * 0.25:
+                        k = kv
             peak = p[max(0, k - 1):k + 2].sum()
             if len(idx) <= 3:
                 tonal = 1.0                          # banda muy angosta: todo es "tono"
@@ -126,6 +172,12 @@ class Analyzer:
                 amp *= VOICE_GAIN                    # barrita "Voz"
             else:
                 amp *= TREBLE_GAIN                   # barrita "Agudos"
+            if vs > 0:
+                if invoice:
+                    amp *= 1 + 1.5 * vs                  # la voz pasa al frente (hasta +8 dB)
+                    tonal = tonal + (1 - tonal) * 0.6 * vs   # menos ruido revuelto encima de la voz
+                else:
+                    amp *= 1 - 0.5 * vs                  # lo demás se hace a un lado
             sine[b] = amp * tonal
             noise[b] = amp * np.sqrt(max(0.0, 1 - tonal ** 2)) * (1.2 if CALIBRADO else NOISE_GAIN)   # barrita "Shhh"
             if CALIBRADO and b < 8:
@@ -139,6 +191,9 @@ class Analyzer:
             sc = np.abs(np.fft.rfft(self.buf[-(NFFT // 2):] * self.win_c)) ** 2 * 2
             # 120 en la barrita Shhh = calibrado exacto; menos = menos estática en los agudos
             hiss = np.array([np.sqrt(sc[m].sum()) for m in self.cbins]) * 1.2 * 0.55 * np.array(CAL_GH) * (NOISE_GAIN / 1.2)
+            if vs > 0:
+                hiss[:3] *= 1 + 0.5 * vs                   # 1.3-3.5 kHz: las consonantes de la voz
+                hiss[3:] *= 1 - 0.4 * vs
         top = max(sine.max(), noise.max(), hiss.max() if len(hiss) else 0)
         # control automático de volumen: se acomoda a lo fuerte al momento y en ~1 s vuelve a subir
         # lo bajito (antes tardaba varios segundos y las voces bajas se perdían); nunca sube más de

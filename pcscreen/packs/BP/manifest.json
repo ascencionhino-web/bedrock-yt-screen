@@ -4,7 +4,7 @@
     "name": "Pantalla PC (comportamiento)",
     "description": "Pantalla de YouTube. Mundo local/Realm: /connect al pc-pantalla.",
     "uuid": "4d0222d3-3939-481c-bd9e-3dac77cc03de",
-    "version": [0, 4, 2],
+    "version": [0, 4, 3],
     "min_engine_version": [
       1,
       26,
@@ -15,20 +15,20 @@
     {
       "type": "data",
       "uuid": "aafb00be-59bf-48bf-9f61-c4b02c75a5a1",
-      "version": [0, 4, 2]
+      "version": [0, 4, 3]
     },
     {
       "type": "script",
       "language": "javascript",
       "uuid": "971b3fbf-3938-4304-8fbd-0b6bca894208",
       "entry": "scripts/main.js",
-      "version": [0, 4, 2]
+      "version": [0, 4, 3]
     }
   ],
   "dependencies": [
     {
       "uuid": "663ceb61-b8eb-41c8-bc35-14931aa8db37",
-      "version": [0, 4, 2]
+      "version": [0, 4, 3]
     },
     {
       "module_name": "@minecraft/server",
