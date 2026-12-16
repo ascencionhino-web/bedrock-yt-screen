@@ -299,23 +299,45 @@ class CapturePlayer:
         an = audiomod.Analyzer()
         try:
             with mic.recorder(samplerate=audiomod.SR, channels=1, blocksize=audiomod.HOP) as rec:
+                import collections
+                outq = collections.deque()
+                threading.Thread(target=self._audio_pacer, args=(outq,), daemon=True).start()
                 pend = np.zeros(0, np.float32)
                 while True:
                     data = np.asarray(rec.record(numframes=audiomod.HOP), np.float32).reshape(-1)
                     pend = np.concatenate([pend, data])
-                    # si se juntaron pedacitos (la PC se ocupó), brincar al más nuevo: así no se alenta
-                    if len(pend) > audiomod.HOP * 3:
-                        pend = pend[-audiomod.HOP:]
                     while len(pend) >= audiomod.HOP:
                         chunk, pend = pend[:audiomod.HOP], pend[audiomod.HOP:]
                         if self.status != "reproduciendo":
                             continue
-                        s = an.frame(chunk)
-                        with self.lock:
-                            self.aframe_no += 1
-                            self.aframe = s
+                        outq.append(an.frame(chunk))
         except Exception as e:
             print("[!] audio de la PC:", e)
+
+    def _audio_pacer(self, outq):
+        """Manda el audio parejo, uno cada 50 ms, con un colchón de 3 (0.15 s): Windows lo entrega a tirones."""
+        nxt = time.time()
+        started = False
+        while True:
+            if not started:
+                if len(outq) < 3:
+                    time.sleep(0.01)
+                    nxt = time.time()
+                    continue
+                started = True
+            while len(outq) > 6:          # se juntó de más: tira lo viejo (sin brincos audibles)
+                outq.popleft()
+            now = time.time()
+            if now < nxt:
+                time.sleep(nxt - now)
+            nxt += audiomod.HOP / audiomod.SR
+            if outq:
+                s = outq.popleft()
+                with self.lock:
+                    self.aframe_no += 1
+                    self.aframe = s
+            else:
+                started = False           # se vació: vuelve a juntar colchón
 
     def get_audio(self, last):
         with self.lock:
