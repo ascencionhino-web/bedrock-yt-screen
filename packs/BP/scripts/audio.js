@@ -178,3 +178,11 @@ system.runInterval(() => {
   // otros, los viejos podían quedarse ocupando lugares y tras varios minutos ya no sonaba nada)
   if ((inst.length || instN.some(Boolean)) && !muted && Date.now() - lastMsg > 1500) muteAll();
 }, 20);
+
+// el sonido en bucle solo le llega a quien ya estaba en el mundo cuando empezó:
+// cuando alguien entra (o cambia de dimensión) se reinicia, así también lo escucha
+function restartForNewPlayer() {
+  system.runTimeout(() => { try { stopAll(); stopNotes(); stopVinyl(); } catch { } }, 60);
+}
+world.afterEvents.playerSpawn.subscribe((e) => { if (e.initialSpawn) restartForNewPlayer(); });
+world.afterEvents.playerDimensionChange.subscribe(() => restartForNewPlayer());

@@ -4,7 +4,7 @@
     "name": "Pantalla YouTube (BP)",
     "description": "Pantalla de YouTube. Mundo local/Realm: /connect al yt-puente.",
     "uuid": "d2f1b9bb-531b-4db8-8d87-7ca6527c8e26",
-    "version": [0, 9, 6],
+    "version": [0, 9, 7],
     "min_engine_version": [
       1,
       26,
@@ -15,20 +15,20 @@
     {
       "type": "data",
       "uuid": "b23828be-6bee-4671-bc4d-bd01eb135207",
-      "version": [0, 9, 6]
+      "version": [0, 9, 7]
     },
     {
       "type": "script",
       "language": "javascript",
       "uuid": "6e624509-866f-46ca-a5f7-59af540756f0",
       "entry": "scripts/main.js",
-      "version": [0, 9, 6]
+      "version": [0, 9, 7]
     }
   ],
   "dependencies": [
     {
       "uuid": "12a38ade-f07c-46a9-a3d2-49b0c53f8056",
-      "version": [0, 9, 6]
+      "version": [0, 9, 7]
     },
     {
       "module_name": "@minecraft/server",
