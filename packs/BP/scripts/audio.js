@@ -76,6 +76,8 @@ function stopNotes() {
 let muted = false;
 const lastA = new Int16Array(6).fill(-1);
 function muteAll() {
+  try { vinylInst?.setVolume(0); } catch { }
+  vinylVol = -1;
   for (const s of inst.concat(instA)) { try { s?.setVolume(0); } catch { } }
   for (const s of instN) { try { s?.setVolume(0); } catch { } }
   last.fill(-1);
@@ -114,8 +116,28 @@ function start() {
   }
 }
 
+// efecto vinilo (0 = apagado, 1-100 = volumen)
+let vinylInst = null, vinylVol = -1;
+function vinylLevel() { try { return Number(world.getDynamicProperty("yt:vinyl") ?? 0); } catch { return 0; } }
+export function setVinyl(n) { try { world.setDynamicProperty("yt:vinyl", n); } catch { } vinylVol = -1; if (!n) stopVinyl(); }
+function stopVinyl() { try { vinylInst?.setVolume(0); vinylInst?.stop?.(); } catch { } vinylInst = null; vinylVol = -1; }
+function vinylTick() {
+  const lv = vinylLevel();
+  if (!lv) { if (vinylInst) stopVinyl(); return; }
+  if (!vinylInst) {
+    const loc = JSON.parse(prop("yt:aloc", "null") ?? "null");
+    if (!loc) return;
+    try {
+      vinylInst = world.getDimension(loc.d).playSound("yt.vinilo", { x: loc.x, y: loc.y, z: loc.z },
+        { volume: 0.0001, pitch: 1, loopCount: -1, isBroadcast: true });
+    } catch { vinylInst = null; return; }
+  }
+  if (vinylVol !== lv) { try { vinylInst.setVolume(lv / 100); vinylVol = lv; } catch { } }
+}
+
 export function handleAudio(m) {
   if (disabled) return;
+  vinylTick();
   if (m.length === NN) {                 // modo notas
     lastMsg = Date.now();
     muted = false;
@@ -148,7 +170,7 @@ export function handleAudio(m) {
   }
 }
 
-export function resetAudio() { stopAll(); stopNotes(); disabled = false; }
+export function resetAudio() { stopAll(); stopNotes(); stopVinyl(); disabled = false; }
 
 // si deja de llegar audio (se cortó el puente), silencio
 system.runInterval(() => {

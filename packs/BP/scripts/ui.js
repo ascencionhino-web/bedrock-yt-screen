@@ -2,7 +2,7 @@
 import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { SIZES } from "./core.js";
-import { getBands, setBands } from "./audio.js";
+import { getBands, setBands, setVinyl } from "./audio.js";
 
 const ITEM = "yt:control";
 
@@ -73,6 +73,7 @@ export function installUI(handle) {
       .slider("Voz alta (50 = usar la fina; más = de 25 en 25)", 50, 400, { valueStep: 25, defaultValue: Math.max(50, g("yt:voz", 25)) })
       .slider("Shhh (textura de la voz y agudos)", 0, 300, { valueStep: 10, defaultValue: g("yt:shh", 120) })
       .toggle("Shhh en la voz (apagado = como cuando elegiste tus números)", { defaultValue: g("yt:shv", 0) === 1 })
+      .slider("Efecto vinilo (0 = apagado; disimula lo robótico)", 0, 100, { valueStep: 5, defaultValue: g("yt:vinyl", 0) })
       .show(player);
     if (f.canceled) return;
     const v0 = f.formValues ?? [];
@@ -82,12 +83,13 @@ export function installUI(handle) {
     const modo = v[0] ? 1 : 0, notas = Number(v[1]), gra = Number(v[2]), shh = Number(v[5]);
     const voz = Number(v[4]) > 50 ? Number(v[4]) : Number(v[3]);
     const shv = v[6] ? 1 : 0;
+    setVinyl(Number(v[7] ?? 0));
     world.setDynamicProperty("yt:shv", shv);
     world.setDynamicProperty("yt:modo2", modo); world.setDynamicProperty("yt:notas", notas);
     world.setDynamicProperty("yt:gra", gra); world.setDynamicProperty("yt:voz", voz); world.setDynamicProperty("yt:shh", shh);
     for (const t of player.getTags()) if (t.startsWith("ytq_")) player.removeTag(t);
     player.addTag(`ytq_set_y${cal}_m${modo}_n${notas}_g${gra}_v${voz}_r${shh}_w${shv}`);
-    player.sendMessage(`§b[YT]§r Audio: ${modo ? "notas" : (cal ? "calibrado a YouTube" : "modo de antes")}, ${notas} notas, graves ${gra}, voz ${voz}, shhh ${shh}`);
+    player.sendMessage(`§b[YT]§r Audio: ${modo ? "notas" : (cal ? "calibrado a YouTube" : "modo de antes")}, ${notas} notas, graves ${gra}, voz ${voz}, shhh ${shh}, vinilo ${Number(v[7] ?? 0)}`);
   }
 
   // Menú del botón ☰ de la pantalla

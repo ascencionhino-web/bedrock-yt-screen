@@ -84,6 +84,22 @@ def main():
         write_ogg(os.path.join(out, f"a{j}.ogg"), x)
         defs[f"yt.a{j}"] = {"category": "record", "min_distance": 24.0, "max_distance": 64.0,
                             "sounds": [{"name": f"sounds/yt/a{j}", "stream": False, "volume": 1.0, "load_on_low_memory": True}]}
+    # efecto vinilo: fondo suave y parejo (crujido + soplido cálido) que disimula lo robótico,
+    # como la malla CRT disimula los cuadritos. 8 s en bucle sin cortes.
+    n = SR * 8
+    spec = np.fft.rfft(rng.standard_normal(n)); fr = np.fft.rfftfreq(n, 1 / SR)
+    spec = spec / np.sqrt(np.maximum(fr, 20))            # ruido rosa (más suave que el blanco)
+    spec[fr > 6000] *= 0.3                                # cálido: pocos agudos
+    hiss = np.fft.irfft(spec, n); hiss *= 0.035 / np.sqrt(np.mean(hiss ** 2))
+    crk = np.zeros(n)
+    for _ in range(int(8 * 14)):                          # ~14 chasquidos por segundo
+        i = rng.integers(0, n); amp = rng.uniform(0.05, 0.35) * rng.choice([-1, 1])
+        L = int(rng.integers(8, 40)); env = np.exp(-np.arange(L) / (L / 4))
+        idx = (i + np.arange(L)) % n
+        crk[idx] += amp * env * rng.standard_normal(L) * 0.5
+    write_ogg(os.path.join(out, "vinilo.ogg"), hiss + crk)
+    defs["yt.vinilo"] = {"category": "record", "min_distance": 24.0, "max_distance": 64.0,
+                         "sounds": [{"name": "sounds/yt/vinilo", "stream": False, "volume": 1.0, "load_on_low_memory": True}]}
     sd = os.path.join(ROOT, "packs", "RP", "sounds", "sound_definitions.json")
     json.dump({"format_version": "1.20.20", "sound_definitions": defs}, open(sd, "w"), indent=1)
     print("listo", len(defs), "sonidos; centros:", [round(x) for x in c])
