@@ -71,7 +71,7 @@ export function installUI(handle) {
       .slider("Graves (bajo, bombo)", 0, 300, { valueStep: 25, defaultValue: g("yt:gra", 300) })
       .slider("Voz fina (0 a 50, de 1 en 1)", 0, 50, { valueStep: 1, defaultValue: Math.min(50, g("yt:voz", 25)) })
       .slider("Voz alta (50 = usar la fina; más = de 25 en 25)", 50, 400, { valueStep: 25, defaultValue: Math.max(50, g("yt:voz", 25)) })
-      .slider("Shhh (textura de la voz y agudos)", 0, 300, { valueStep: 10, defaultValue: g("yt:shh", 120) })
+      .slider("Shhh (textura de la voz y agudos)", 0, 300, { valueStep: 5, defaultValue: g("yt:shh", 120) })
       .toggle("Shhh en la voz (apagado = como cuando elegiste tus números)", { defaultValue: g("yt:shv", 0) === 1 })
       .slider("Efecto vinilo (0 = apagado; disimula lo robótico)", 0, 100, { valueStep: 5, defaultValue: g("yt:vinyl", 0) })
       .show(player);

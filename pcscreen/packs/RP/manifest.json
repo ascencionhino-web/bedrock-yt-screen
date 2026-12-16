@@ -4,7 +4,7 @@
     "name": "Pantalla PC (recursos)",
     "description": "Texturas y modelo de la pantalla de YouTube.",
     "uuid": "663ceb61-b8eb-41c8-bc35-14931aa8db37",
-    "version": [0, 4, 1],
+    "version": [0, 4, 2],
     "min_engine_version": [
       1,
       21,
@@ -15,7 +15,7 @@
     {
       "type": "resources",
       "uuid": "ca4378fc-1fde-4d28-8f6d-6c7a3fcddaa5",
-      "version": [0, 4, 1]
+      "version": [0, 4, 2]
     }
   ]
 }
