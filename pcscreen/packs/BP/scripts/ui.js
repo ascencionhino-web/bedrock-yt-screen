@@ -1,7 +1,7 @@
 // Control remoto: un objeto que abre un menú para pegar el link y manejar la pantalla.
 import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
-import { SIZES, RES } from "./core.js";
+import { SIZES } from "./core.js";
 import { getBands, setBands, setVinyl } from "./audio.js";
 import { isControl, toggleControl, sendKey, sendText, isGame, toggleGame, padButton, placeInFront } from "./control.js";
 
@@ -112,7 +112,6 @@ export function installUI(handle) {
       .button(isGame(player) ? "Modo juego: APAGAR" : "🎮 Modo juego: ENCENDER (control de Xbox)")
       .button("🎮 Start / Select / Y")
       .button("Acomodarme frente a la pantalla")
-      .button(`Resolución: ${RES[Number(world.getDynamicProperty("pc:res") ?? 0) === 1 ? 1 : 0].name}  (tocar para cambiar)`)
       .show(player);
     if (r.canceled) return;
     if (r.selection === 0) await connectForm(player);
@@ -133,13 +132,6 @@ export function installUI(handle) {
     else if (r.selection === 11) toggleGame(player);
     else if (r.selection === 12) await padForm(player);
     else if (r.selection === 13) placeInFront(player);
-    else if (r.selection === 14) {
-      const nr = Number(world.getDynamicProperty("pc:res") ?? 0) === 1 ? 0 : 1;
-      world.setDynamicProperty("pc:res", nr);
-      player.addTag(`pcq_res_${nr}`);                 // avisa al exe
-      player.sendMessage(`§b[PC]§r Resolución: ${RES[nr].name}. Rehaciendo la pantalla frente a ti...`);
-      run(player, "pc:crear");
-    }
   }
 
   async function textForm(player) {
