@@ -323,6 +323,12 @@ class GameLink:
             last, rr, alast, asil = -1, 0, -1, True
             a_t = asil_t = 0.0
             while True:
+                if self.player.enc is not enc:          # cambió la resolución
+                    enc = self.player.enc
+                    n = enc.rows * enc.cols
+                    disp = np.zeros((n, 64, 3), np.float32)
+                    shared["disp"] = disp
+                    last, rr = -1, 0
                 # audio primero (poco dato, 20 veces por segundo)
                 ra = self.player.get_audio(alast) if len(inflight) < self.max_inflight - 5 else None
                 if ra:
@@ -355,7 +361,7 @@ class GameLink:
                 X = enc.tiles(img.astype(np.float32))
                 err = np.abs(disp - X).mean((1, 2))
                 cand = np.where(err > ERR_MIN)[0]
-                cand = cand[np.argsort(-err[cand])][:self.max_tiles]
+                cand = cand[np.argsort(-err[cand])][:getattr(self.player, 'max_tiles', self.max_tiles)]
                 extra = (np.arange(REFRESH) + rr) % n
                 rr = (rr + REFRESH) % n
                 idx = np.unique(np.concatenate([cand, extra]))
@@ -393,13 +399,13 @@ class GameLink:
                 await ws.send(c)
 
         async def handle_tags(text):
-            toks = re.findall(r"pcq_(?:g_\d+_\d+_\d+|p_[a-z]+_\d+|m_\d+_\d+|q[lr]_\d+|k_[a-z0-9]+_\d+|t_[0-9a-f]+_\d+|stop|pause|resume|fwd|back|set_[a-z0-9_]+|[0-9a-f]+)", text)
+            toks = re.findall(r"pcq_(?:res_\d|g_\d+_\d+_\d+|p_[a-z]+_\d+|m_\d+_\d+|q[lr]_\d+|k_[a-z0-9]+_\d+|t_[0-9a-f]+_\d+|stop|pause|resume|fwd|back|set_[a-z0-9_]+|[0-9a-f]+)", text)
             seen = set()
             for tok in toks:
                 if tok in seen:
                     continue
                 seen.add(tok)
-                if re.match(r"pcq_(g_|p_|m_|q[lr]_|k_|t_)", tok):
+                if re.match(r"pcq_(res_|g_|p_|m_|q[lr]_|k_|t_)", tok):
                     rid, c = self._cmd(f"tag @a remove {tok}")
                     inflight[rid] = time.time()
                     await ws.send(c)

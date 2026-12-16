@@ -184,6 +184,9 @@ class CapturePlayer:
 
     def __init__(self, enc, fps, tool):
         self.enc, self.fps, self.tool = enc, fps, tool
+        self.cb = enc.cb
+        self.W, self.H = W, H
+        self.max_tiles = 576
         self.lock = threading.Lock()
         self.frame_no = 0
         self.img = np.zeros((H, W, 3), np.uint8)
@@ -253,7 +256,9 @@ class CapturePlayer:
         print(f"[>] transmitiendo {name}")
 
     def _video(self, src, gen):
-        vf = (f"scale={W}:{H}:force_original_aspect_ratio=decrease,"
+        W, H = self.W, self.H
+        fl = ":flags=neighbor" if (W, H) == (320, 224) else ""   # retro: píxeles nítidos
+        vf = (f"scale={W}:{H}:force_original_aspect_ratio=decrease{fl},"
               f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2")
         cmd = [self.tool("ffmpeg"), "-loglevel", "error", "-fflags", "nobuffer", "-f", "gdigrab",
                "-framerate", str(self.fps), "-draw_mouse", "1"] + src + \
@@ -330,10 +335,27 @@ class CapturePlayer:
                 return None
             return self.frame_no, self.frame
 
+    def set_res(self, k):
+        """0 = normal 32x18 (256x144); 1 = retro 40x28 (320x224, como Genesis/SNES)."""
+        from encoder import Encoder
+        cols, rows = (40, 28) if k == 1 else (32, 18)
+        if (cols * 8, rows * 8) == (self.W, self.H):
+            return
+        self.W, self.H = cols * 8, rows * 8
+        self.max_tiles = cols * rows
+        self.enc = Encoder(self.cb, cols, rows)
+        with self.lock:
+            self.img = np.zeros((self.H, self.W, 3), np.uint8)
+            self.frame_no += 1
+        print(f"[=] resolución {'retro' if k == 1 else 'normal'}: {self.W}x{self.H}")
+        if self.status == "reproduciendo" and self.url:
+            self.play(self.url)
+
     # ---- control desde el juego ----
     def mouse_uv(self, u, v):
         """u, v de 0 a 1 sobre la pantalla del juego (con las franjas negras del encuadre)."""
         x0, y0, w, h = self.rect
+        W, H = self.W, self.H
         if w <= 0 or h <= 0:
             return
         sc = min(W / w, H / h)
@@ -348,7 +370,9 @@ class CapturePlayer:
     def on_input(self, tok):
         """Etiquetas que manda el addon: pcq_m_<u>_<v>, pcq_ql_N / pcq_qr_N, pcq_k_<tecla>_N, pcq_t_<hex>_N."""
         try:
-            if tok.startswith("pcq_m_"):
+            if tok.startswith("pcq_res_"):
+                self.set_res(int(tok.split("_")[2]))
+            elif tok.startswith("pcq_m_"):
                 _, _, u, v = tok.split("_")[:4]
                 self.mouse_uv(int(u) / 1000, int(v) / 1000)
             elif tok.startswith("pcq_ql_"):

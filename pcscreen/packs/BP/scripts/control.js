@@ -132,3 +132,12 @@ system.runInterval(() => {
     setTag(p, "pcq_g_", `pcq_g_${st}`);
   }
 }, 1);
+
+// cada 5 s le recuerda al exe qué resolución tiene la pantalla (por si el exe se reinició)
+system.runInterval(() => {
+  let k = 0;
+  try { k = Number(world.getDynamicProperty("pc:res") ?? 0) === 1 ? 1 : 0; } catch { return; }
+  const p = world.getAllPlayers()[0];
+  if (!p) return;
+  if (!p.getTags().some((t) => t.startsWith("pcq_res_"))) p.addTag(`pcq_res_${k}`);
+}, 100);

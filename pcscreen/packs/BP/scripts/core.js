@@ -1,7 +1,16 @@
 // Parte común: crear la pantalla y copiar los mosaicos a las entidades.
 import { world, system, BlockPermutation } from "@minecraft/server";
 
-export const COLS = 32, ROWS = 18, N = COLS * ROWS;
+// resolución: normal 32x18 (256x144) o retro 40x28 (320x224, igual que Genesis/SNES)
+export const RES = [{ cols: 32, rows: 18, name: "normal (256x144)" }, { cols: 40, rows: 28, name: "retro (320x224)" }];
+const N_MAX = 40 * 28;
+export let COLS = 32, ROWS = 18, N = COLS * ROWS;
+export function loadRes() {
+  let k = 0;
+  try { k = Number(world.getDynamicProperty("pc:res") ?? 0) === 1 ? 1 : 0; } catch { }
+  COLS = RES[k].cols; ROWS = RES[k].rows; N = COLS * ROWS;
+  return k;
+}
 // tamaños: [bloques por mosaico, distancia al jugador]  (pantalla = 32x18 mosaicos)
 export const SIZES = [
   { name: "Pequeña (2x1 bloques, como un cuadro)", tile: 1 / 16, dist: 3, factor: 0.125 },
@@ -13,8 +22,8 @@ const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const LUT = new Int16Array(128).fill(0);
 for (let i = 0; i < 64; i++) LUT[B64.charCodeAt(i)] = i;
 
-let tiles = new Array(N).fill(null);   // tiles[índice de mosaico del video] = entidad
-const cache = new Int32Array(N * 3).fill(-1);
+let tiles = new Array(N_MAX).fill(null);   // tiles[índice de mosaico del video] = entidad
+const cache = new Int32Array(N_MAX * 3).fill(-1);
 function resetCache() {
   cache.fill(-1);
   for (let i = 0; i < N; i++) if (!dirty[i]) { dirty[i] = 1; queue.push(i); }
@@ -31,6 +40,7 @@ export function setOnReset(fn) { onReset = fn; }
 
 function* buildJob(player) {
   removeAll();
+  loadRes();
   const dim = player.dimension;
   const yaw = player.getRotation().y;            // 0=sur(+Z) 90=oeste(-X) 180=norte 270=este
   const dirs = [[0, 1], [-1, 0], [0, -1], [1, 0]];
@@ -119,10 +129,11 @@ function removeAll() {
     try { for (const e of world.getDimension(dimId).getEntities({ type: "pc:tile" })) e.remove(); } catch { }
     try { for (const e of world.getDimension(dimId).getEntities({ type: "pc:boton" })) e.remove(); } catch { }
   }
-  tiles = new Array(N).fill(null);
+  tiles = new Array(N_MAX).fill(null);
 }
 
 function rescan() {
+  loadRes();
   let found = 0;
   for (const dimId of ["overworld", "nether", "the_end"]) {
     let list = [];
@@ -144,8 +155,8 @@ export function hasScreen() {
 // Los mosaicos que llegan se guardan como "objetivo" y se aplican poco a poco:
 // como mucho BUDGET cambios de propiedad por tick, para no trabar el mundo (sobre todo en cel).
 const BUDGET = 700;
-const target = new Int32Array(N * 3).fill(0);
-const dirty = new Uint8Array(N);
+const target = new Int32Array(N_MAX * 3).fill(0);
+const dirty = new Uint8Array(N_MAX);
 const queue = [];
 let qhead = 0;
 
