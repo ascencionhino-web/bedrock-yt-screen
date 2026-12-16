@@ -393,13 +393,13 @@ class GameLink:
                 await ws.send(c)
 
         async def handle_tags(text):
-            toks = re.findall(r"pcq_(?:m_\d+_\d+|q[lr]_\d+|k_[a-z0-9]+_\d+|t_[0-9a-f]+_\d+|stop|pause|resume|fwd|back|set_[a-z0-9_]+|[0-9a-f]+)", text)
+            toks = re.findall(r"pcq_(?:g_\d+_\d+_\d+|p_[a-z]+_\d+|m_\d+_\d+|q[lr]_\d+|k_[a-z0-9]+_\d+|t_[0-9a-f]+_\d+|stop|pause|resume|fwd|back|set_[a-z0-9_]+|[0-9a-f]+)", text)
             seen = set()
             for tok in toks:
                 if tok in seen:
                     continue
                 seen.add(tok)
-                if re.match(r"pcq_(m_|q[lr]_|k_|t_)", tok):
+                if re.match(r"pcq_(g_|p_|m_|q[lr]_|k_|t_)", tok):
                     rid, c = self._cmd(f"tag @a remove {tok}")
                     inflight[rid] = time.time()
                     await ws.send(c)

@@ -37,7 +37,7 @@ if IS_WIN:
         _fields_ = [("type", wintypes.DWORD), ("u", _U)]
 
 
-VK = {"enter": 0x0D, "back": 0x08, "esc": 0x1B, "tab": 0x09, "space": 0x20, "up": 0x26, "down": 0x28,
+VK = {"z": 0x5A, "x": 0x58, "c": 0x43, "enter": 0x0D, "back": 0x08, "esc": 0x1B, "tab": 0x09, "space": 0x20, "up": 0x26, "down": 0x28,
       "left": 0x25, "right": 0x27, "win": 0x5B, "f11": 0x7A, "alt": 0x12, "shift": 0x10, "ctrl": 0x11,
       "w": 0x57, "a": 0x41, "s": 0x53, "d": 0x44, "e": 0x45, "q": 0x51}
 
@@ -139,6 +139,56 @@ def desktop_rect():
         return 0, 0, 1920, 1080
     g = user32.GetSystemMetrics
     return g(76), g(77), g(78), g(79)
+
+
+class Pad:
+    """Control de Xbox 360 virtual (ViGEmBus). Si no está instalado, usa el teclado (flechas, Z, X, C, Enter)."""
+
+    def __init__(self):
+        self.g = None
+        try:
+            import vgamepad as vg
+            self.vg = vg
+            self.g = vg.VX360Gamepad()
+            print("[+] control de Xbox virtual listo (elígelo en tu emulador)")
+        except Exception as e:
+            print("[!] sin control virtual (instala ViGEmBus, viene en el zip). Uso el teclado:", e)
+        self.keys = set()
+
+    def state(self, x, y, bits):
+        if self.g:
+            B = self.vg.XUSB_BUTTON
+            g = self.g
+            g.left_joystick_float(x_value_float=x, y_value_float=y)
+            for cond, b in ((y > 0.5, B.XUSB_GAMEPAD_DPAD_UP), (y < -0.5, B.XUSB_GAMEPAD_DPAD_DOWN),
+                            (x < -0.5, B.XUSB_GAMEPAD_DPAD_LEFT), (x > 0.5, B.XUSB_GAMEPAD_DPAD_RIGHT),
+                            (bits & 1, B.XUSB_GAMEPAD_A), (bits & 2, B.XUSB_GAMEPAD_B)):
+                (g.press_button if cond else g.release_button)(button=b)
+            g.update()
+            return
+        want = set()
+        if y > 0.5: want.add("up")
+        if y < -0.5: want.add("down")
+        if x < -0.5: want.add("left")
+        if x > 0.5: want.add("right")
+        if bits & 1: want.add("x")
+        if bits & 2: want.add("z")
+        for k in self.keys - want: key(VK[k], True)
+        for k in want - self.keys: key(VK[k])
+        self.keys = want
+
+    def button(self, name):
+        if self.g:
+            B = self.vg.XUSB_BUTTON
+            m = {"start": B.XUSB_GAMEPAD_START, "back": B.XUSB_GAMEPAD_BACK, "x": B.XUSB_GAMEPAD_X,
+                 "y": B.XUSB_GAMEPAD_Y, "lb": B.XUSB_GAMEPAD_LEFT_SHOULDER, "rb": B.XUSB_GAMEPAD_RIGHT_SHOULDER}
+            b = m.get(name)
+            if b is None:
+                return
+            self.g.press_button(button=b); self.g.update(); time.sleep(0.08)
+            self.g.release_button(button=b); self.g.update()
+            return
+        tap({"start": "enter", "back": "esc", "x": "c"}.get(name, name))
 
 
 class CapturePlayer:
@@ -319,6 +369,15 @@ class CapturePlayer:
                 click(True)
             elif tok.startswith("pcq_k_"):
                 tap(tok.split("_")[2])
+            elif tok.startswith("pcq_g_"):
+                _, _, xs, ys, bs = tok.split("_")[:5]
+                if not hasattr(self, "pad"):
+                    self.pad = Pad()
+                self.pad.state((int(xs) - 10) / 9, (int(ys) - 10) / 9, int(bs))
+            elif tok.startswith("pcq_p_"):
+                if not hasattr(self, "pad"):
+                    self.pad = Pad()
+                self.pad.button(tok.split("_")[2])
             elif tok.startswith("pcq_t_"):
                 type_text(bytes.fromhex(tok.split("_")[2]).decode("utf8", "replace"))
         except Exception as e:

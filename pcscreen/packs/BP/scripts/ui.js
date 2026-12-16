@@ -3,7 +3,7 @@ import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { SIZES } from "./core.js";
 import { getBands, setBands, setVinyl } from "./audio.js";
-import { isControl, toggleControl, sendKey, sendText } from "./control.js";
+import { isControl, toggleControl, sendKey, sendText, isGame, toggleGame, padButton } from "./control.js";
 
 const ITEM = "pc:control";
 
@@ -109,6 +109,8 @@ export function installUI(handle) {
       .button(`Monitor: ${["", "solo pantalla 1", "solo pantalla 2", "las dos (extendida)"][Number(world.getDynamicProperty("pc:mon") ?? 1)]}  (tocar para cambiar)`)
       .button("⌨ Escribir texto")
       .button("Teclas: Enter, Borrar, Esc, Tab...")
+      .button(isGame(player) ? "Modo juego: APAGAR" : "🎮 Modo juego: ENCENDER (control de Xbox)")
+      .button("🎮 Start / Select / Y")
       .show(player);
     if (r.canceled) return;
     if (r.selection === 0) await connectForm(player);
@@ -126,6 +128,8 @@ export function installUI(handle) {
     }
     else if (r.selection === 9) await textForm(player);
     else if (r.selection === 10) await keysForm(player);
+    else if (r.selection === 11) toggleGame(player);
+    else if (r.selection === 12) await padForm(player);
   }
 
   async function textForm(player) {
@@ -149,6 +153,14 @@ export function installUI(handle) {
     if (r.canceled) return;
     sendKey(player, KEYS[r.selection][0]);
     system.run(() => keysForm(player).catch(() => { }));   // se queda abierto para seguir tecleando
+  }
+
+  async function padForm(player) {
+    const r = await new ActionFormData().title("Botones del control")
+      .button("Start").button("Select (Back)").button("Y").button("LB").button("RB").show(player);
+    if (r.canceled) return;
+    padButton(player, ["start", "back", "y", "lb", "rb"][r.selection]);
+    system.run(() => padForm(player).catch(() => { }));
   }
 
   // Menú del objeto Control: solo poner y quitar la pantalla

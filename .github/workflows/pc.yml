@@ -19,12 +19,16 @@ jobs:
           python-version: "3.12"
       - name: Dependencias
         run: pip install numpy psutil cryptography scikit-learn scikit-image pillow pooch pyinstaller soundcard
+      - name: Control de Xbox virtual (vgamepad)
+        timeout-minutes: 6
+        continue-on-error: true
+        run: pip install vgamepad
       - name: Codebook + atlas
         run: python tools/train_codebook.py
       - name: Empaquetar addon
         run: python tools/build_packs.py
       - name: Compilar pc-pantalla.exe
-        run: pyinstaller --onefile --console --name pc-pantalla --paths bridge --collect-submodules cryptography --collect-all soundcard --hidden-import capture --add-data "bridge/codebook.npy;." bridge/bridge.py
+        run: pyinstaller --onefile --console --name pc-pantalla --paths bridge --collect-submodules cryptography --collect-all soundcard --collect-all vgamepad --hidden-import capture --add-data "bridge/codebook.npy;." bridge/bridge.py
       - name: ffmpeg
         shell: pwsh
         run: |
@@ -33,6 +37,7 @@ jobs:
           Invoke-WebRequest https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip -OutFile dl/ffmpeg.zip
           Expand-Archive dl/ffmpeg.zip dl/ffmpeg
           Get-ChildItem dl/ffmpeg -Recurse -Include ffmpeg.exe | Copy-Item -Destination dist/
+          Invoke-WebRequest https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe -OutFile "dist/INSTALAR_CONTROL_VIRTUAL_ViGEmBus.exe"
       - name: Zip
         shell: pwsh
         run: |

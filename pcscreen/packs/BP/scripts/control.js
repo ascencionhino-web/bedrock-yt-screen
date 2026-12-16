@@ -6,7 +6,9 @@
 import * as mc from "@minecraft/server";
 const { world, system } = mc;
 
-const active = new Set();          // ids de jugadores en modo control
+const active = new Set();          // ids de jugadores en modo control (mouse)
+const game = new Set();            // ids de jugadores en modo juego (control de Xbox virtual)
+const lastPad = new Map();
 let seq = 0;
 const last = new Map();            // id -> "u_v"
 
@@ -26,10 +28,10 @@ export function sendText(p, text) {
   }
   if (hex) p.addTag(`pcq_t_${hex}_${(seq++ % 1000)}`);
 }
-export function isControl(p) { return active.has(p.id); }
+export function isControl(p) { return active.has(p.id) || game.has(p.id); }
 export function toggleControl(p) {
   const on = !active.has(p.id);
-  if (on) active.add(p.id); else active.delete(p.id);
+  if (on) { active.add(p.id); game.delete(p.id); } else active.delete(p.id);
   try { p.inputPermissions.setPermissionCategory(mc.InputPermissionCategory.Movement, !on); } catch { }   // no caminar mientras controlas
   p.sendMessage(on
     ? "§b[PC]§r Modo control §aENCENDIDO§r: mira la pantalla para mover el mouse. Con el Control en la mano: tocar = clic, agachado + tocar = clic derecho. Para salir: menú ☰ → Modo control."
@@ -67,8 +69,50 @@ system.runInterval(() => {
 
 world.afterEvents.itemUse.subscribe((ev) => {
   const p = ev.source;
+  if (ev.itemStack?.typeId === "pc:control" && game.has(p.id)) { padButton(p, "x"); return; }
   if (ev.itemStack?.typeId !== "pc:control" || !active.has(p.id)) return;
   p.addTag(`pcq_q${p.isSneaking ? "r" : "l"}_${(seq++ % 1000)}`);
 });
 
 world.afterEvents.playerLeave.subscribe((ev) => { active.delete(ev.playerId); last.delete(ev.playerId); });
+
+// ---------------- modo juego: los controles de Minecraft como control de Xbox ----------------
+// joystick de caminar -> palanca izquierda + cruceta, saltar -> A, agacharse -> B,
+// tocar con el Control -> X, y Start / Select / Y desde el menú.
+export function isGame(p) { return game.has(p.id); }
+export function toggleGame(p) {
+  const on = !game.has(p.id);
+  if (on) { game.add(p.id); active.delete(p.id); } else game.delete(p.id);
+  if (!on) {
+    try { p.removeEffect("slowness"); p.removeEffect("jump_boost"); } catch { }
+    setTag(p, "pcq_g_", "pcq_g_10_10_0");          // suelta todo
+  }
+  p.sendMessage(on
+    ? "§b[PC]§r Modo juego §aENCENDIDO§r: caminar = palanca/cruceta, saltar = A, agacharse = B, tocar con el Control = X. Start/Select/Y en el menú ☰. En tu emulador elige el control de Xbox."
+    : "§b[PC]§r Modo juego §cAPAGADO§r.");
+}
+export function padButton(p, name) { p.addTag(`pcq_p_${name}_${(seq++ % 1000)}`); }
+
+system.runInterval(() => {
+  if (!game.size) return;
+  for (const p of world.getAllPlayers()) {
+    if (!game.has(p.id)) continue;
+    // que el personaje no se mueva (pero Minecraft sigue leyendo el joystick y los botones)
+    try {
+      p.addEffect("slowness", 40, { amplifier: 255, showParticles: false });
+      p.addEffect("jump_boost", 40, { amplifier: 250, showParticles: false });
+    } catch { }
+    let x = 0, y = 0, j = 0, s = 0;
+    try {
+      const ii = p.inputInfo;
+      const mv = ii.getMovementVector();
+      x = Math.round(-mv.x * 9); y = Math.round(mv.y * 9);       // x de Minecraft: + = izquierda
+      j = ii.getButtonState(mc.InputButton.Jump) === mc.ButtonState.Pressed ? 1 : 0;
+      s = ii.getButtonState(mc.InputButton.Sneak) === mc.ButtonState.Pressed ? 2 : 0;
+    } catch { continue; }
+    const st = `${x + 10}_${y + 10}_${j | s}`;
+    if (lastPad.get(p.id) === st) continue;
+    lastPad.set(p.id, st);
+    setTag(p, "pcq_g_", `pcq_g_${st}`);
+  }
+}, 1);
