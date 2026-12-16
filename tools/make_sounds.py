@@ -90,11 +90,12 @@ def main():
     spec = np.fft.rfft(rng.standard_normal(n)); fr = np.fft.rfftfreq(n, 1 / SR)
     spec = spec / np.sqrt(np.maximum(fr, 20))            # ruido rosa (más suave que el blanco)
     spec[fr > 6000] *= 0.3                                # cálido: pocos agudos
-    hiss = np.fft.irfft(spec, n); hiss *= 0.035 / np.sqrt(np.mean(hiss ** 2))
+    spec *= np.clip((fr - 150) / 250, 0, 1)               # fino: sin graves (no tapa los graves del audio)
+    hiss = np.fft.irfft(spec, n); hiss *= 0.025 / np.sqrt(np.mean(hiss ** 2))
     crk = np.zeros(n)
-    for _ in range(int(8 * 14)):                          # ~14 chasquidos por segundo
-        i = rng.integers(0, n); amp = rng.uniform(0.05, 0.35) * rng.choice([-1, 1])
-        L = int(rng.integers(8, 40)); env = np.exp(-np.arange(L) / (L / 4))
+    for _ in range(int(8 * 22)):                          # ~22 chasquidos por segundo, más finitos
+        i = rng.integers(0, n); amp = rng.uniform(0.03, 0.18) * rng.choice([-1, 1])
+        L = int(rng.integers(4, 14)); env = np.exp(-np.arange(L) / (L / 4))
         idx = (i + np.arange(L)) % n
         crk[idx] += amp * env * rng.standard_normal(L) * 0.5
     write_ogg(os.path.join(out, "vinilo.ogg"), hiss + crk)
