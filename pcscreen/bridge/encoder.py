@@ -10,6 +10,24 @@ B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 _B64 = np.frombuffer(B64.encode(), np.uint8)
 
 
+SUAVE = 1.8        # desenfoque antes de codificar: los bordes entre mosaicos se notan mucho menos (0 = apagado)
+
+
+def _kernel(sig):
+    r = int(sig * 2.5 + 0.5)
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sig) ** 2).astype(np.float32)
+    return k / k.sum(), r
+
+
+def blur(img, sig):
+    """Desenfoque gaussiano separable (solo numpy)."""
+    k, r = _kernel(sig)
+    x = np.pad(img, ((r, r), (r, r), (0, 0)), mode="edge")
+    h, w = img.shape[:2]
+    y = sum(k[i] * x[:, i:i + w] for i in range(2 * r + 1))
+    return sum(k[i] * y[i:i + h] for i in range(2 * r + 1))
+
+
 class Encoder:
     def __init__(self, codebook, cols=32, rows=18):
         self.cb = codebook.astype(np.float32)            # (K, 64)
@@ -21,7 +39,10 @@ class Encoder:
         return img.reshape(r, T, c, T, 3).transpose(0, 2, 1, 3, 4).reshape(r * c, T * T, 3)
 
     def encode_arrays(self, img):
-        X = self.tiles(img.astype(np.float32))           # (N,64,3)
+        f = img.astype(np.float32)
+        if SUAVE:
+            f = blur(f, SUAVE)
+        X = self.tiles(f)                                # (N,64,3)
         L = X.mean(-1)
         mn = L.min(1, keepdims=True)
         mx = L.max(1, keepdims=True)
