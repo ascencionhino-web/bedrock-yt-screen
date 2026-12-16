@@ -3,7 +3,7 @@ import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { SIZES } from "./core.js";
 import { getBands, setBands, setVinyl } from "./audio.js";
-import { isControl, toggleControl, sendKey, sendText, isGame, toggleGame, padButton } from "./control.js";
+import { isControl, toggleControl, sendKey, sendText, isGame, toggleGame, padButton, placeInFront } from "./control.js";
 
 const ITEM = "pc:control";
 
@@ -111,6 +111,7 @@ export function installUI(handle) {
       .button("Teclas: Enter, Borrar, Esc, Tab...")
       .button(isGame(player) ? "Modo juego: APAGAR" : "🎮 Modo juego: ENCENDER (control de Xbox)")
       .button("🎮 Start / Select / Y")
+      .button("Acomodarme frente a la pantalla")
       .show(player);
     if (r.canceled) return;
     if (r.selection === 0) await connectForm(player);
@@ -130,6 +131,7 @@ export function installUI(handle) {
     else if (r.selection === 10) await keysForm(player);
     else if (r.selection === 11) toggleGame(player);
     else if (r.selection === 12) await padForm(player);
+    else if (r.selection === 13) placeInFront(player);
   }
 
   async function textForm(player) {

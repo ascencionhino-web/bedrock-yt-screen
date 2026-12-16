@@ -28,10 +28,20 @@ export function sendText(p, text) {
   }
   if (hex) p.addTag(`pcq_t_${hex}_${(seq++ % 1000)}`);
 }
+// pone al jugador enfrente de la pantalla, centrado y a la distancia justa para verla completa
+export function placeInFront(p) {
+  const g = geo();
+  if (!g) return;
+  const dist = g.W * 1.15 + 1;                   // mediana (8 bloques de ancho) -> ~10 bloques
+  const eye = 1.62;
+  const pos = { x: g.cx - g.dx * dist, y: g.by + g.Hh / 2 - eye, z: g.cz - g.dz * dist };
+  const yaw = g.dz === 1 ? 0 : g.dx === -1 ? 90 : g.dz === -1 ? 180 : 270;
+  try { p.teleport(pos, { rotation: { x: 0, y: yaw } }); } catch { }
+}
 export function isControl(p) { return active.has(p.id) || game.has(p.id); }
 export function toggleControl(p) {
   const on = !active.has(p.id);
-  if (on) { active.add(p.id); game.delete(p.id); } else active.delete(p.id);
+  if (on) { active.add(p.id); game.delete(p.id); placeInFront(p); } else active.delete(p.id);
   try { p.inputPermissions.setPermissionCategory(mc.InputPermissionCategory.Movement, !on); } catch { }   // no caminar mientras controlas
   p.sendMessage(on
     ? "§b[PC]§r Modo control §aENCENDIDO§r: mira la pantalla para mover el mouse. Con el Control en la mano: tocar = clic, agachado + tocar = clic derecho. Para salir: menú ☰ → Modo control."
@@ -82,7 +92,7 @@ world.afterEvents.playerLeave.subscribe((ev) => { active.delete(ev.playerId); la
 export function isGame(p) { return game.has(p.id); }
 export function toggleGame(p) {
   const on = !game.has(p.id);
-  if (on) { game.add(p.id); active.delete(p.id); } else game.delete(p.id);
+  if (on) { game.add(p.id); active.delete(p.id); placeInFront(p); } else game.delete(p.id);
   if (!on) {
     try { p.removeEffect("slowness"); p.removeEffect("jump_boost"); } catch { }
     setTag(p, "pcq_g_", "pcq_g_10_10_0");          // suelta todo
