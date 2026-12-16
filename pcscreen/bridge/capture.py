@@ -142,7 +142,7 @@ def desktop_rect():
 
 
 class Pad:
-    """Control de Xbox 360 virtual (ViGEmBus). Si no está instalado, usa el teclado (flechas, Z, X, C, Enter)."""
+    """Control de Xbox 360 virtual (ViGEmBus)."""
 
     def __init__(self):
         self.g = None
@@ -152,43 +152,31 @@ class Pad:
             self.g = vg.VX360Gamepad()
             print("[+] control de Xbox virtual listo (elígelo en tu emulador)")
         except Exception as e:
-            print("[!] sin control virtual (instala ViGEmBus, viene en el zip). Uso el teclado:", e)
-        self.keys = set()
+            print("[!] no hay control de Xbox virtual: instala INSTALAR_CONTROL_VIRTUAL_ViGEmBus.exe (viene en el zip) y reinicia el exe.", e)
 
     def state(self, x, y, bits):
-        if self.g:
-            B = self.vg.XUSB_BUTTON
-            g = self.g
-            g.left_joystick_float(x_value_float=x, y_value_float=y)
-            for cond, b in ((y > 0.5, B.XUSB_GAMEPAD_DPAD_UP), (y < -0.5, B.XUSB_GAMEPAD_DPAD_DOWN),
-                            (x < -0.5, B.XUSB_GAMEPAD_DPAD_LEFT), (x > 0.5, B.XUSB_GAMEPAD_DPAD_RIGHT),
-                            (bits & 1, B.XUSB_GAMEPAD_A), (bits & 2, B.XUSB_GAMEPAD_B)):
-                (g.press_button if cond else g.release_button)(button=b)
-            g.update()
-            return
-        want = set()
-        if y > 0.5: want.add("up")
-        if y < -0.5: want.add("down")
-        if x < -0.5: want.add("left")
-        if x > 0.5: want.add("right")
-        if bits & 1: want.add("x")
-        if bits & 2: want.add("z")
-        for k in self.keys - want: key(VK[k], True)
-        for k in want - self.keys: key(VK[k])
-        self.keys = want
+        if not self.g:
+            return                                  # sin teclado: solo control de Xbox
+        B = self.vg.XUSB_BUTTON
+        g = self.g
+        g.left_joystick_float(x_value_float=x, y_value_float=y)
+        for cond, b in ((y > 0.5, B.XUSB_GAMEPAD_DPAD_UP), (y < -0.5, B.XUSB_GAMEPAD_DPAD_DOWN),
+                        (x < -0.5, B.XUSB_GAMEPAD_DPAD_LEFT), (x > 0.5, B.XUSB_GAMEPAD_DPAD_RIGHT),
+                        (bits & 1, B.XUSB_GAMEPAD_A), (bits & 2, B.XUSB_GAMEPAD_B)):
+            (g.press_button if cond else g.release_button)(button=b)
+        g.update()
 
     def button(self, name):
-        if self.g:
-            B = self.vg.XUSB_BUTTON
-            m = {"start": B.XUSB_GAMEPAD_START, "back": B.XUSB_GAMEPAD_BACK, "x": B.XUSB_GAMEPAD_X,
-                 "y": B.XUSB_GAMEPAD_Y, "lb": B.XUSB_GAMEPAD_LEFT_SHOULDER, "rb": B.XUSB_GAMEPAD_RIGHT_SHOULDER}
-            b = m.get(name)
-            if b is None:
-                return
-            self.g.press_button(button=b); self.g.update(); time.sleep(0.08)
-            self.g.release_button(button=b); self.g.update()
+        if not self.g:
             return
-        tap({"start": "enter", "back": "esc", "x": "c"}.get(name, name))
+        B = self.vg.XUSB_BUTTON
+        m = {"start": B.XUSB_GAMEPAD_START, "back": B.XUSB_GAMEPAD_BACK, "x": B.XUSB_GAMEPAD_X,
+             "y": B.XUSB_GAMEPAD_Y, "lb": B.XUSB_GAMEPAD_LEFT_SHOULDER, "rb": B.XUSB_GAMEPAD_RIGHT_SHOULDER}
+        b = m.get(name)
+        if b is None:
+            return
+        self.g.press_button(button=b); self.g.update(); time.sleep(0.08)
+        self.g.release_button(button=b); self.g.update()
 
 
 class CapturePlayer:

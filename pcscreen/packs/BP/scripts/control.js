@@ -9,6 +9,7 @@ const { world, system } = mc;
 const active = new Set();          // ids de jugadores en modo control (mouse)
 const game = new Set();            // ids de jugadores en modo juego (control de Xbox virtual)
 const lastPad = new Map();
+const anchor = new Map();          // dónde se queda parado en modo juego
 let seq = 0;
 const last = new Map();            // id -> "u_v"
 
@@ -92,7 +93,10 @@ world.afterEvents.playerLeave.subscribe((ev) => { active.delete(ev.playerId); la
 export function isGame(p) { return game.has(p.id); }
 export function toggleGame(p) {
   const on = !game.has(p.id);
-  if (on) { game.add(p.id); active.delete(p.id); placeInFront(p); } else game.delete(p.id);
+  if (on) {
+    game.add(p.id); active.delete(p.id); placeInFront(p);
+    system.runTimeout(() => { try { const l = p.location; anchor.set(p.id, { x: l.x, y: l.y, z: l.z }); } catch { } }, 2);
+  } else { game.delete(p.id); anchor.delete(p.id); }
   if (!on) {
     try { p.removeEffect("slowness"); p.removeEffect("jump_boost"); } catch { }
     setTag(p, "pcq_g_", "pcq_g_10_10_0");          // suelta todo
@@ -107,11 +111,13 @@ system.runInterval(() => {
   if (!game.size) return;
   for (const p of world.getAllPlayers()) {
     if (!game.has(p.id)) continue;
-    // que el personaje no se mueva (pero Minecraft sigue leyendo el joystick y los botones)
-    try {
-      p.addEffect("slowness", 40, { amplifier: 255, showParticles: false });
-      p.addEffect("jump_boost", 40, { amplifier: 250, showParticles: false });
-    } catch { }
+    // que el personaje no se mueva, SIN efecto de lentitud (la lentitud hace zoom a la cámara):
+    // si se movió, se regresa a su lugar; el salto se anula con jump_boost (no cambia la vista)
+    try { p.addEffect("jump_boost", 40, { amplifier: 250, showParticles: false }); } catch { }
+    const an = anchor.get(p.id), l = p.location;
+    if (an && (Math.abs(l.x - an.x) > 0.05 || Math.abs(l.z - an.z) > 0.05 || Math.abs(l.y - an.y) > 0.3)) {
+      try { p.teleport(an, { keepVelocity: false }); } catch { }
+    }
     let x = 0, y = 0, j = 0, s = 0;
     try {
       const ii = p.inputInfo;
